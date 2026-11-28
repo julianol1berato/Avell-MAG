@@ -40,5 +40,8 @@ git rm -q novidades/*.md
 sed -i "0,/^version = \"$ATUAL\"/s//version = \"$NOVA\"/" Cargo.toml
 sed -i "s/%{!?versao:$ATUAL}/%{!?versao:$NOVA}/" packaging/mag82.spec
 sed -i "0,/<release version=\"$ATUAL\"/s//<release version=\"$NOVA\" date=\"$HOJE\"\/>\n    <release version=\"$ATUAL\"/" data/io.github.mag82linux.metainfo.xml
-cargo update --workspace --offline > /dev/null 2>&1 || cargo update --workspace > /dev/null
+# o Cargo.lock acompanha o número novo
+cargo update --workspace --offline > /dev/null 2>&1 || cargo update --workspace > /dev/null \
+    || { echo "o Cargo.lock não foi atualizado: rode 'cargo update --workspace' e veja o erro"; exit 1; }
+grep -A1 '^name = "mag82"$' Cargo.lock | grep -q "\"$NOVA\"" || { echo "o Cargo.lock não ficou com a versão $NOVA"; exit 1; }
 echo "versão $ATUAL -> $NOVA preparada. Confira com 'git diff', rode scripts/verificar.sh --teclado e abra o pull request."
