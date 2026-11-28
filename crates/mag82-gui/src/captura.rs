@@ -437,7 +437,7 @@ mod testes {
         let sem = c.acoes(false);
         assert!(sem.iter().all(|a| a.espera == 0));
         assert_eq!(mag82::Macro { valida: true, modo: mag82::ModoMacro::TODOS[0], repeticoes: 1, acoes: sem }.em_texto(), "+lctrl c -lctrl v +lshift a -lshift");
-        assert_eq!(descrever(&com, |c| mag82::nome_tecla(c)), "lctrl ↓   c   lctrl ↑   (0,5 s)   v   lshift ↓   a ↓   (0,5 s)   a ↑   lshift ↑");
+        assert_eq!(descrever(&com, mag82::nome_tecla), "lctrl ↓   c   lctrl ↑   (0,5 s)   v   lshift ↓   a ↓   (0,5 s)   a ↑   lshift ↑");
     }
 
     #[test]

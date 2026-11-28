@@ -1067,7 +1067,7 @@ fn executar(args: Args) -> Resultado<()> {
         }
         Comando::Bruto { hex } => {
             let limpo: String = hex.chars().filter(|c| !c.is_whitespace()).collect();
-            if limpo.is_empty() || limpo.len() % 2 != 0 || !limpo.is_ascii() {
+            if limpo.is_empty() || !limpo.len().is_multiple_of(2) || !limpo.is_ascii() {
                 return invalido("informe os bytes em hex, ex.: 0101");
             }
             let dados: Option<Vec<u8>> =
