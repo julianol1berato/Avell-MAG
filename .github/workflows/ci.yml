@@ -21,11 +21,22 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libgtk-4-dev libadwaita-1-dev xvfb dbus
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
       - uses: Swatinem/rust-cache@v2
-      - name: Compilar
-        run: cargo build --release --locked
-      - name: Testes
-        run: cargo test --release --locked
+      - name: Compilar sem avisos
+        run: RUSTFLAGS="-D warnings" cargo build --release --locked
+      - name: Análise do código (clippy)
+        run: cargo clippy --release --all-targets --locked -- -D warnings
+      # Os testes de desenvolvimento já foram feitos na máquina de quem fez a mudança, e o
+      # comprovante está no pull request (ver pr.yml); aqui eles rodam de novo, numa máquina limpa.
+      - name: Testes unitários e de integração
+        run: |
+          set -o pipefail
+          cargo test --release --locked 2>&1 | tee testes.txt
+          total=$(grep "^test result: ok" testes.txt | sed 's/.*ok\. \([0-9]*\) passed.*/\1/' | paste -sd+ | bc)
+          echo "testes que passaram: $total"
+          [ "${total:-0}" -gt 0 ] || { echo "nenhum teste rodou"; exit 1; }
       # O que cada tipo de tecla avançada aceita, contra as respostas medidas no teclado de verdade
       # (crates/mag82/src/avancadas-medidas.txt). Já roda nos testes acima; fica à parte para a
       # falha aparecer com nome quando alguém libera uma função que o teclado recusa.
@@ -143,10 +154,26 @@ jobs:
           pattern: "{deb,rpm}"
           path: pacotes
           merge-multiple: true
+      - uses: actions/checkout@v4
+        with:
+          path: fonte
+      # A tag só vira versão se o número dela é o dos arquivos e as novidades estão escritas:
+      # uma versão sai preparada (scripts/preparar-versao.sh), não de uma tag solta.
+      - name: A versão foi preparada?
+        run: |
+          versao="${GITHUB_REF_NAME#v}"
+          cd fonte
+          no_projeto="$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"
+          [ "$versao" = "$no_projeto" ] || { echo "::error::A tag é $versao e o Cargo.toml diz $no_projeto"; exit 1; }
+          grep -q "^## \[$versao\]" CHANGELOG.md || { echo "::error::O CHANGELOG.md não tem a versão $versao"; exit 1; }
+          if ls novidades/*.md > /dev/null 2>&1; then echo "::error::Há notas em novidades/ que não entraram no CHANGELOG.md"; exit 1; fi
+          awk -v v="$versao" '$0 ~ "^## \\[" v "\\]" {dentro=1; next} /^## \[/ {dentro=0} dentro' CHANGELOG.md > ../novidades.md
+          [ -s ../novidades.md ] || { echo "::error::A versão $versao está sem novidades no CHANGELOG.md"; exit 1; }
+          cat ../novidades.md
       - name: Criar a versão com os pacotes
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           ls -la pacotes
           gh release create "${GITHUB_REF_NAME}" pacotes/*.deb pacotes/*.rpm pacotes/*.tar.gz \
-            --repo "${GITHUB_REPOSITORY}" --title "${GITHUB_REF_NAME}" --generate-notes
+            --repo "${GITHUB_REPOSITORY}" --title "${GITHUB_REF_NAME}" --notes-file novidades.md

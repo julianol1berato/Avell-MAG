@@ -327,11 +327,16 @@ O projeto é de quem usa. Não precisa saber programar para ajudar:
 - **Mande código** para um item do [TODO.md](TODO.md) ou para algo que faz falta para você.
 - **Divulgue** para quem tem o teclado e acha que no Linux ele não tem jeito.
 
-O [CONTRIBUTING.md](CONTRIBUTING.md) explica o caminho, do fork ao merge.
+O [CONTRIBUTING.md](CONTRIBUTING.md) explica o caminho, do fork ao merge. Em resumo: todo pull
+request traz o comprovante de que foi testado no computador de quem o fez, diz com clareza se e
+onde houve uso de IA, e o código vem limpo, sem comentário sobrando. As versões saem por objetivo,
+não a cada merge ([docs/versoes.md](docs/versoes.md)); o que já saiu está no
+[CHANGELOG.md](CHANGELOG.md).
 
 ### Desenvolvimento
 
 ```sh
+scripts/verificar.sh       # tudo de uma vez, com o comprovante para o pull request
 cargo test                 # não precisa do teclado
 scripts/teste-interface.sh # exercita todas as telas contra o teclado simulado
 packaging/deb.sh           # gera dist/mag82_*.deb
