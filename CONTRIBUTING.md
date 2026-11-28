@@ -41,7 +41,6 @@ Mantenedor: Juliano Liberato ([9level.com.br](https://9level.com.br) ·
 
    ```sh
    scripts/verificar.sh             # compila, testa, exercita a interface e gera os pacotes
-   scripts/verificar.sh --teclado   # o mesmo, mais o autoteste no teclado de verdade
    ```
 
    Ele compila, roda os testes unitários e de integração, exercita todas as telas contra o
