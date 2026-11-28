@@ -8,8 +8,7 @@
 
 ## Comprovante de teste
 
-<!-- Depois do último commit, rode scripts/verificar.sh (com --teclado, se você tem o teclado) e
-     cole aqui o comprovante inteiro. A esteira confere que ele é do mesmo código que você enviou:
+<!-- Depois do último commit, rode scripts/verificar.sh e cole aqui o comprovante inteiro. A esteira confere que ele é do mesmo código que você enviou:
      se fizer outro commit, rode de novo e troque o comprovante. -->
 
 ```
@@ -37,9 +36,9 @@ COMPROVANTE DE VERIFICAÇÃO
 
 ## Grava no teclado?
 
-<!-- Se envia algum comando novo ou altera uma gravação, diga qual e como conferiu o efeito no
-     teclado de verdade. Se você não tem o teclado, diga: alguém com o teclado confere antes do
-     merge. Se não grava nada novo, escreva "não". -->
+<!-- Se envia algum comando novo ou altera uma gravação, diga qual: isso entra no roteiro de teste
+     no teclado de verdade, feito antes de cada versão. Não é preciso ter o teclado para o merge.
+     Se não grava nada novo, escreva "não". -->
 
 ## Telas
 

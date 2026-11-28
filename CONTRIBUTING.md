@@ -102,9 +102,10 @@ Um pull request só é olhado quando traz a prova de que foi testado. O que se e
 1. **Rode a verificação completa depois do último commit** e cole o comprovante na descrição:
 
    ```sh
-   scripts/verificar.sh             # sem o teclado
-   scripts/verificar.sh --teclado   # com o teclado: grava, restaura e compara antes e depois
+   scripts/verificar.sh
    ```
+
+   Ele usa o teclado simulado: não é preciso ter o teclado para pedir um merge.
 
    O comprovante traz a identificação do código testado. A esteira compara com o código enviado:
    se você fizer outro commit, o comprovante antigo deixa de valer e o pull request fica
@@ -115,10 +116,11 @@ Um pull request só é olhado quando traz a prova de que foi testado. O que se e
    teclas que apertou, o que viu. E diga, com a mesma clareza, **o que não testou**. Um "não
    testei X" honesto vale mais que um "testado" vago, e não impede o merge; esconder impede.
 
-3. **Mudança que grava no teclado precisa do teclado.** Se a sua mudança envia um comando novo ou
-   altera uma gravação, ela só entra depois de conferida no teclado de verdade, seguindo a parte
-   que couber de [docs/teste-no-teclado.md](docs/teste-no-teclado.md). Se você não tem o teclado,
-   diga isso: o pull request recebe a etiqueta `falta teste no teclado` e espera alguém que tenha.
+3. **O teclado de verdade fica para a versão.** O merge em `main` não exige teste no teclado: ele
+   é feito pelo mantenedor antes de publicar cada versão, seguindo
+   [docs/teste-no-teclado.md](docs/teste-no-teclado.md). Se a sua mudança envia um comando novo ou
+   altera uma gravação, diga isso no pull request, para entrar no roteiro da versão, e ensine o
+   teclado simulado a responder.
 
 4. **Mudança de comportamento vem com teste.** Unitário, junto do código, para a regra nova; e
    uma conferência no autoteste da interface quando a mudança aparece na tela. Correção de

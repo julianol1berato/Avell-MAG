@@ -7,7 +7,8 @@
 # Uso: scripts/verificar.sh [--teclado] [--sem-pacotes]
 #   --teclado       roda também o autoteste da interface no teclado de verdade. Ele GRAVA no
 #                   teclado e restaura no fim; a configuração do perfil ativo é comparada antes
-#                   e depois.
+#                   e depois. É para o mantenedor, antes de publicar uma versão: o pull request
+#                   não precisa.
 #   --sem-pacotes   pula a geração dos pacotes (.deb, .tar.gz e .rpm).
 set -euo pipefail
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
@@ -74,7 +75,7 @@ if [ "$teclado" = 1 ]; then
     firmware="$(target/release/mag82 dispositivo | sed -n 's/^firmware: *//p')"
     feito+=("interface exercitada no teclado de verdade (firmware $firmware), que ficou idêntico ao que era")
 else
-    feito+=("teclado de verdade: NÃO testado")
+    feito+=("teclado de verdade: fica para a versão")
 fi
 
 if [ "$pacotes" = 1 ]; then

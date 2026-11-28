@@ -6,11 +6,12 @@ aparece com o teclado ligado e alguém apertando as teclas.
 
 ## Quando rodar
 
-- **Antes de publicar uma versão:** o roteiro inteiro, pelo mantenedor.
-- **Em pull request que muda o que é gravado no teclado** (comando novo, formato de uma gravação,
-  ordem das gravações): a parte da área mexida, por quem tem o teclado. Quem não tem diz isso no
-  pull request, e ele recebe a etiqueta `falta teste no teclado`: só entra depois que alguém com o
-  teclado conferir.
+**Antes de publicar uma versão**, o roteiro inteiro, pelo mantenedor. É um dos critérios de
+[versoes.md](versoes.md).
+
+O merge de um pull request em `main` não depende deste roteiro: lá valem os testes com o teclado
+simulado. O que entrou em `main` desde a última versão é conferido aqui, de uma vez, antes da
+seguinte.
 
 ## Parte automática
 
