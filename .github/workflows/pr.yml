@@ -1,0 +1,62 @@
+name: Pull request
+
+# Confere o que só o autor pode garantir: que testou no computador dele exatamente o código que
+# enviou, e que deixou a nota do que muda para quem usa. Roda de novo quando a descrição é editada.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  comprovante:
+    name: Comprovante de teste local
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: O comprovante é deste código?
+        env:
+          DESCRICAO: ${{ github.event.pull_request.body }}
+        run: |
+          arvore="$(git rev-parse 'HEAD^{tree}')"
+          echo "código enviado: $arvore"
+          if ! printf '%s' "$DESCRICAO" | grep -q "COMPROVANTE DE VERIFICAÇÃO"; then
+            echo "::error::A descrição não traz o comprovante. Rode scripts/verificar.sh no seu computador e cole o resultado."
+            exit 1
+          fi
+          if ! printf '%s' "$DESCRICAO" | grep -q -F "código: $arvore"; then
+            echo "::error::O comprovante é de outro código. Depois do último commit, rode scripts/verificar.sh de novo e atualize a descrição."
+            exit 1
+          fi
+          echo "comprovante confere com o código enviado"
+
+  novidade:
+    name: Nota de novidade
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: A mudança tem nota para quem usa?
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          DESCRICAO: ${{ github.event.pull_request.body }}
+        run: |
+          mudou="$(git diff --name-only "$BASE"...HEAD)"
+          echo "$mudou"
+          # uma versão sendo preparada troca as notas pelo CHANGELOG
+          if echo "$mudou" | grep -q "^CHANGELOG.md$"; then echo "versão sendo preparada"; exit 0; fi
+          if ! echo "$mudou" | grep -q -E "^(crates|packaging|data|udev)/"; then echo "não mexe no programa: não precisa de nota"; exit 0; fi
+          novas="$(git diff --name-only --diff-filter=A "$BASE"...HEAD -- novidades/ | grep '\.md$' || true)"
+          if [ -z "$novas" ]; then
+            echo "::error::A mudança mexe no programa e não tem nota. Crie novidades/<nome-curto>.md com uma linha começando por novo:, mudou:, corrigido: ou interno:"
+            exit 1
+          fi
+          for nota in $novas; do
+            grep -q -i -E "^(novo|mudou|corrigido|interno): .+" "$nota" || { echo "::error file=$nota::A nota precisa de uma linha começando por novo:, mudou:, corrigido: ou interno:"; exit 1; }
+          done
+          echo "nota(s): $novas"
