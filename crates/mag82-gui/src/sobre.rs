@@ -119,7 +119,7 @@ fn abertura() -> gtk::DrawingArea {
     let tela = gtk::DrawingArea::builder().content_width(LARGURA).content_height(ALTURA).build();
     tela.set_draw_func(|tela, cr, largura, altura| {
         // sem animação quando o sistema está configurado para reduzir movimento
-        let animar = gtk::Settings::default().map_or(true, |s| s.is_gtk_enable_animations());
+        let animar = gtk::Settings::default().is_none_or(|s| s.is_gtk_enable_animations());
         let t = match tela.frame_clock() {
             Some(relogio) if animar => relogio.frame_time() as f64 / 1e6,
             _ => 0.0,

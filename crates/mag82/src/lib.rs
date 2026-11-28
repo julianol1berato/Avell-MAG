@@ -592,7 +592,7 @@ impl Teclado {
         let mut acoes = Vec::with_capacity(total);
         for pagina in 0..total.div_ceil(MACRO_ACOES_POR_PAGINA) {
             let r = self.ler(&[grupo::MACRO, 3, indice, pagina as u8])?;
-            for bloco in r[4..].chunks_exact(4).take(total - acoes.len()) {
+            for bloco in r[4..].as_chunks::<4>().0.iter().take(total - acoes.len()) {
                 acoes.push(AcaoMacro::do_teclado(u32::from_le_bytes([bloco[0], bloco[1], bloco[2], bloco[3]])));
             }
         }
@@ -670,7 +670,7 @@ impl Teclado {
         self.comando(&[
             grupo::LIGHTING, 2, area, 0, l.ligada as u8, l.modo, l.brilho, l.velocidade, l.invertida as u8, l.cor,
         ])?;
-        let esperada = l.clone();
+        let esperada = *l;
         self.esperar("a iluminação", |t| Ok(t.luz_de(area)? == esperada))
     }
 
@@ -2049,7 +2049,7 @@ pub const ESPECIAIS: &[Especial] = &[
     esp(0x1808, "Abrir os arquivos (Super + E)", "⊞+E", Familia::Atalho),
     esp(0x1815, "Executar um comando (Super + R)", "⊞+R", Familia::Atalho),
     esp(0x1329, "Gerenciador de tarefas (Ctrl + Shift + Esc)", "C+S+Esc", Familia::Atalho),
-    esp(MACRO_BASE + 0, "Macro 1", "M1", Familia::Macro),
+    esp(MACRO_BASE, "Macro 1", "M1", Familia::Macro),
     esp(MACRO_BASE + 1, "Macro 2", "M2", Familia::Macro),
     esp(MACRO_BASE + 2, "Macro 3", "M3", Familia::Macro),
     esp(MACRO_BASE + 3, "Macro 4", "M4", Familia::Macro),
@@ -2461,7 +2461,7 @@ mod testes {
                 (partes[0], u16::from_str_radix(partes[2], 16).unwrap())
             })
             .collect();
-        let medida = |tipo: &str, codigo: u16| medidas.iter().any(|m| *m == (tipo, codigo));
+        let medida = |tipo: &str, codigo: u16| medidas.contains(&(tipo, codigo));
         for e in ESPECIAIS.iter().filter(|e| e.codigo != 0) {
             if e.familia == Familia::Reservada {
                 assert!(!serve_em_avancada(e.codigo), "função reservada liberada em avançada: {}", e.nome);
