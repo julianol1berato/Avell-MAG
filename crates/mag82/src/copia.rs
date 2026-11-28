@@ -398,7 +398,7 @@ impl Copia {
         // funções de cada camada: o que o arquivo não cita volta ao padrão de fábrica
         let mut base = e.atual[0].clone();
         if let Some(funcoes) = &self.funcoes {
-            for ((camada, pos), _) in funcoes {
+            for (camada, pos) in funcoes.keys() {
                 if *camada >= CAMADAS || pos.0 >= LINHAS || pos.1 >= COLUNAS {
                     return invalido(format!("funções: não existe a camada {camada}, posição {},{}", pos.0, pos.1));
                 }
@@ -691,7 +691,7 @@ fn plano_de_luz<K: Ord + Copy>(
 // ---------- texto ----------
 
 fn mm(valor: u16) -> String {
-    if valor % 10 == 0 {
+    if valor.is_multiple_of(10) {
         format!("{}.{:02}", valor / 1000, valor % 1000 / 10)
     } else {
         format!("{}.{:03}", valor / 1000, valor % 1000)
@@ -873,9 +873,9 @@ impl Copia {
             let resultado = match secao.as_str() {
                 "atuacao" => ler_atuacao(&partes).map(|(pos, a)| copia.atuacao.as_mut().unwrap().insert(pos, a).is_some()),
                 "funcoes" => ler_funcao(&partes).map(|(chave, c)| copia.funcoes.as_mut().unwrap().insert(chave, c).is_some()),
-                "avancadas" => ler_avancada(&partes).and_then(|itens| {
+                "avancadas" => ler_avancada(&partes).map(|itens| {
                     let mapa = copia.avancadas.as_mut().unwrap();
-                    Ok(itens.into_iter().any(|(pos, a)| mapa.insert(pos, a).is_some()))
+                    itens.into_iter().any(|(pos, a)| mapa.insert(pos, a).is_some())
                 }),
                 "macros" => ler_macro(&partes).map(|(i, m)| copia.macros.as_mut().unwrap().insert(i, m).is_some()),
                 "luz-teclas" | "luz-lateral" => luzes.get_mut(&secao).unwrap().ler(&partes, secao == "luz-lateral"),
@@ -1004,7 +1004,7 @@ fn ler_avancada(partes: &[&str]) -> Lido<Vec<(Pos, AvancadaCopia)>> {
         }
         "dks" => {
             let modelo = "dks TECLA INICIO FUNDO e até quatro vezes: FUNCAO MOMENTOS";
-            if resto.len() < 4 || resto.len() > 10 || resto.len() % 2 != 0 {
+            if resto.len() < 4 || resto.len() > 10 || !resto.len().is_multiple_of(2) {
                 return Err(format!("o formato é: {modelo}"));
             }
             let mut dks = Dks { inicio: ler_mm(resto[0])?, fundo: ler_mm(resto[1])?, ..Dks::default() };
