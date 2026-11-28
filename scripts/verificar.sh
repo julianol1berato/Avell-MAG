@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Verificação completa no computador de quem fez a mudança, antes de enviar: compila, roda os
-# testes unitários e de integração, exercita a interface contra o teclado simulado e gera os
-# pacotes da versão. É o mesmo que a integração contínua confere depois, de forma independente.
+# Verificação completa no computador de quem fez a mudança, antes de pedir o merge: compila sem
+# avisos, passa o clippy, roda os testes unitários e de integração, exercita a interface contra o
+# teclado simulado e gera os pacotes. No fim escreve o COMPROVANTE, que vai colado no pull
+# request: a esteira confere que ele é do mesmo código que foi enviado.
 #
 # Uso: scripts/verificar.sh [--teclado] [--sem-pacotes]
 #   --teclado       roda também o autoteste da interface no teclado de verdade. Ele GRAVA no
@@ -27,21 +28,34 @@ rm -rf "$saida"
 mkdir -p "$saida"
 VERSAO="$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"
 
-etapa "Compilar (versão $VERSAO)"
-cargo build --release --locked || falhou "não compilou"
-feito+=("compilou")
+# o comprovante vale para um código exato: o que está no commit, sem sobras fora dele
+ARVORE="$(git rev-parse 'HEAD^{tree}')"
+COMMIT="$(git rev-parse --short HEAD)"
+limpo=1
+[ -z "$(git status --porcelain --untracked-files=no)" ] || limpo=0
+
+etapa "Compilar sem avisos (versão $VERSAO)"
+RUSTFLAGS="-D warnings" cargo build --release --locked || falhou "não compilou, ou compilou com avisos"
+feito+=("compilou sem avisos")
+
+etapa "Análise do código (clippy)"
+cargo clippy --version > /dev/null 2>&1 || falhou "falta o clippy: instale com 'rustup component add clippy'"
+cargo clippy --release --all-targets --locked -- -D warnings > "$saida/clippy.txt" 2>&1 \
+    || { grep -E "^(warning|error)" -A6 "$saida/clippy.txt" | head -40; falhou "o clippy apontou problemas (veja $saida/clippy.txt)"; }
+feito+=("clippy sem apontamentos")
 
 etapa "Testes unitários e de integração"
 cargo test --release --locked 2>&1 | tee "$saida/testes.txt" | grep -E "^test result|FAILED|panicked|^error" || true
 grep -q "^test result: FAILED\|^error" "$saida/testes.txt" && falhou "há teste falhando (veja $saida/testes.txt)"
 total="$(grep "^test result: ok" "$saida/testes.txt" | sed 's/.*ok\. \([0-9]*\) passed.*/\1/' | paste -sd+ | bc)"
 [ "${total:-0}" -gt 0 ] || falhou "nenhum teste rodou"
-feito+=("$total testes passaram")
+feito+=("$total testes unitários e de integração passaram")
 
 etapa "Interface contra o teclado simulado"
 scripts/teste-interface.sh "$saida/telas" > "$saida/interface.txt" 2>&1 || { tail -5 "$saida/interface.txt"; falhou "o teste da interface não passou (veja $saida/interface.txt)"; }
 tail -1 "$saida/interface.txt"
-feito+=("interface exercitada no teclado simulado")
+telas="$(ls "$saida/telas"/*.png 2> /dev/null | wc -l)"
+feito+=("interface exercitada no teclado simulado ($telas telas)")
 
 if [ "$teclado" = 1 ]; then
     etapa "Interface no teclado de verdade (grava e restaura)"
@@ -57,7 +71,10 @@ if [ "$teclado" = 1 ]; then
     target/release/mag82 exportar "$saida/depois.mag82" > /dev/null
     diff -q "$saida/antes.mag82" "$saida/depois.mag82" > /dev/null \
         || falhou "o teclado não ficou como estava: compare $saida/antes.mag82 e $saida/depois.mag82"
-    feito+=("interface exercitada no teclado de verdade, que ficou idêntico ao que era")
+    firmware="$(target/release/mag82 dispositivo | sed -n 's/^firmware: *//p')"
+    feito+=("interface exercitada no teclado de verdade (firmware $firmware), que ficou idêntico ao que era")
+else
+    feito+=("teclado de verdade: NÃO testado")
 fi
 
 if [ "$pacotes" = 1 ]; then
@@ -81,6 +98,19 @@ if [ "$pacotes" = 1 ]; then
     feito+=("${#gerados[@]} pacote(s) da versão $VERSAO em dist/")
 fi
 
+sistema="$(. /etc/os-release 2> /dev/null && echo "$PRETTY_NAME" || uname -sr)"
+{
+    echo "COMPROVANTE DE VERIFICAÇÃO"
+    if [ "$limpo" = 1 ]; then
+        echo "código: $ARVORE (commit $COMMIT)"
+    else
+        echo "código: COM MUDANÇAS FORA DO COMMIT; este comprovante não vale para pull request"
+    fi
+    echo "onde: $sistema, $(rustc --version | cut -d' ' -f1-2)"
+    for item in "${feito[@]}"; do echo "- $item"; done
+} > "$saida/comprovante.txt"
 echo
-echo "VERIFICAÇÃO OK"
-for item in "${feito[@]}"; do echo "  - $item"; done
+echo "VERIFICAÇÃO OK. Cole no pull request o que está em $saida/comprovante.txt:"
+echo
+cat "$saida/comprovante.txt"
+[ "$limpo" = 1 ] || { echo; echo "Atenção: há mudanças fora do commit. Faça o commit e rode de novo para ter um comprovante válido."; }

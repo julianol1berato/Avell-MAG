@@ -1,0 +1,1 @@
+novo: Cópia da configuração: o perfil inteiro pode ser salvo num arquivo e trazido de volta, com conferência do que muda antes de gravar e opção de desfazer (Dispositivo → Cópia da configuração, ou `mag82 exportar` e `mag82 importar`).

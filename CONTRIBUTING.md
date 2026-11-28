@@ -95,35 +95,95 @@ Mantenedor: Juliano Liberato ([9level.com.br](https://9level.com.br) ·
    git push --force-with-lease
    ```
 
-## O que explicar no pull request
+## Antes de pedir o merge
 
-O formulário do pull request já traz estes itens:
+Um pull request só é olhado quando traz a prova de que foi testado. O que se espera de quem envia:
 
-- **O que muda**, em uma ou duas frases.
-- **Por quê:** o problema que resolve, com o número da issue, se houver.
-- **Como você testou:** os comandos que rodou e o resultado.
-- **Teclado de verdade:** se testou no hardware, diga o firmware e a distribuição. Se não tem o
-  teclado, diga isso.
-- **Grava no teclado?** Se a mudança envia algum comando novo ou altera uma gravação, descreva
-  qual e como conferiu o efeito.
-- **Telas:** para mudança visual, uma captura de antes e depois.
+1. **Rode a verificação completa depois do último commit** e cole o comprovante na descrição:
 
-Pull request sem explicação de como foi testado volta para o autor.
+   ```sh
+   scripts/verificar.sh             # sem o teclado
+   scripts/verificar.sh --teclado   # com o teclado: grava, restaura e compara antes e depois
+   ```
+
+   O comprovante traz a identificação do código testado. A esteira compara com o código enviado:
+   se você fizer outro commit, o comprovante antigo deixa de valer e o pull request fica
+   vermelho até você rodar de novo. Não é burocracia: é o que garante que ninguém pede merge do
+   que não testou.
+
+2. **Diga o que conferiu com as próprias mãos**, além do comprovante: as telas que abriu, as
+   teclas que apertou, o que viu. E diga, com a mesma clareza, **o que não testou**. Um "não
+   testei X" honesto vale mais que um "testado" vago, e não impede o merge; esconder impede.
+
+3. **Mudança que grava no teclado precisa do teclado.** Se a sua mudança envia um comando novo ou
+   altera uma gravação, ela só entra depois de conferida no teclado de verdade, seguindo a parte
+   que couber de [docs/teste-no-teclado.md](docs/teste-no-teclado.md). Se você não tem o teclado,
+   diga isso: o pull request recebe a etiqueta `falta teste no teclado` e espera alguém que tenha.
+
+4. **Mudança de comportamento vem com teste.** Unitário, junto do código, para a regra nova; e
+   uma conferência no autoteste da interface quando a mudança aparece na tela. Correção de
+   defeito vem com o teste que falhava antes dela.
+
+5. **Deixe a nota de novidade** em `novidades/nome-curto.md`, se mexeu no programa (o formato está
+   em [docs/versoes.md](docs/versoes.md)).
+
+O formulário do pull request já traz esses itens. Pull request sem comprovante válido, ou sem
+dizer o que foi e o que não foi testado, volta para o autor sem revisão.
+
+## Uso de IA
+
+Pode usar. O que não pode é esconder, nem enviar o que você não leu.
+
+- **Declare no pull request**, no campo próprio: se usou IA e **em quê**, de forma específica
+  ("o corpo de `Copia::plano` e os testes dele", não "usei um pouco de IA").
+- **Você responde pela mudança.** Leia linha por linha o que a IA produziu, saiba explicar o que
+  cada parte faz e teste como testaria código seu. "Foi a IA que escreveu" não é resposta numa
+  revisão.
+- **Nada de comando inventado.** IA sugere comandos e códigos de função plausíveis que o teclado
+  não tem. Tudo o que é enviado ao teclado precisa ter origem conferida (ver "Regras para mexer no protocolo").
+- **Limpe antes de enviar:** código gerado costuma vir com comentário demais e com trechos que
+  ninguém pediu. Veja a seção seguinte.
+
+## Código limpo
+
+- **Comentário diz o porquê, não o quê.** Se o comentário repete o que a linha já diz, apague.
+  Fica o que o código não consegue dizer sozinho: uma decisão que parece estranha, um limite
+  medido no teclado, uma armadilha.
+- **Nome bom dispensa comentário.** Antes de comentar, tente renomear.
+- **Um comentário de documentação por item público**, curto. Não descreva parâmetro por
+  parâmetro o que a assinatura já mostra.
+- **Sem código morto, sem código comentado, sem "por via das dúvidas".** O histórico do git guarda
+  o que saiu.
+- **A mudança faz uma coisa.** Refatoração, formatação e recurso novo vão em pull requests
+  separados.
+- **Sem avisos:** o código compila sem avisos e passa no clippy; a verificação e a esteira
+  recusam o contrário.
 
 ## A esteira de integração (CI)
 
-Todo pull request e todo envio para `main` dispara o fluxo em
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml), com três etapas:
+Dois fluxos rodam em todo pull request.
+
+**[`pr.yml`](.github/workflows/pr.yml)** confere o que só o autor pode garantir:
+
+| Etapa | O que confere |
+|---|---|
+| **Comprovante de teste local** | A descrição traz o comprovante do `scripts/verificar.sh`, e ele é do mesmo código que foi enviado |
+| **Nota de novidade** | Mudança que mexe no programa traz a sua nota em `novidades/` |
+
+**[`ci.yml`](.github/workflows/ci.yml)** repete os testes numa máquina limpa e monta os pacotes:
 
 | Etapa | Onde roda | O que confere |
 |---|---|---|
-| **Testes** | Ubuntu 24.04 | Compila, roda os testes unitários e de integração (e falha se nenhum rodar), confere o que as teclas avançadas aceitam contra as respostas medidas no teclado e exercita a interface inteira contra o teclado simulado |
+| **Testes** | Ubuntu 24.04 | Compila sem avisos, passa o clippy, roda os testes unitários e de integração (e falha se nenhum rodar), confere o que as teclas avançadas aceitam contra as respostas medidas no teclado e exercita a interface inteira contra o teclado simulado |
 | **Pacote .deb** | Ubuntu 24.04 | Gera o `.deb`, instala com `apt` e roda o teste de fumaça como usuário comum |
 | **Pacote .rpm** | Fedora | Gera o `.rpm` (compila e testa de novo), instala com `dnf` e roda o teste de fumaça como usuário comum |
 
 O teste de fumaça confere que o programa roda sem root, que a linha de comando responde, que a
 janela abre sem teclado e com o teclado simulado e que nada é criado fora da pasta do usuário.
 Os pacotes gerados ficam anexados à execução, para quem quiser baixar e testar.
+
+A esteira é a segunda opinião. Ela não substitui o teste de quem fez a mudança, e por isso exige
+o comprovante dele.
 
 A esteira usa o teclado simulado, que repete o que o teclado de verdade respondeu um dia; ela não
 substitui o teste no hardware quando a mudança envia um comando novo.
@@ -133,7 +193,9 @@ execução.
 
 ## Revisão e merge
 
-- O pull request só entra com a **esteira verde** e a revisão do mantenedor.
+- O pull request só entra com os **dois fluxos da esteira verdes** (comprovante e nota incluídos)
+  e a revisão do mantenedor.
+- A revisão olha primeiro o que foi e o que não foi testado, depois o código.
 - O merge é feito pelo mantenedor, como **merge comum**: os commits do pull request entram em
   `main` como estão, junto com um commit de merge que leva o título do pull request. Por isso cada
   commit precisa ter uma mensagem que se explique sozinha, e o título do pull request precisa
@@ -141,14 +203,14 @@ execução.
 - Pedidos de ajuste são respondidos com novos commits no mesmo ramo; não precisa abrir outro
   pull request.
 
-## Versões (CD)
+## Versões
 
-As versões são publicadas pelo mantenedor:
-
-1. A versão é atualizada no `Cargo.toml` e em `data/io.github.mag82linux.metainfo.xml`.
-2. Uma tag `vX.Y.Z` é criada em `main`.
-3. A mesma esteira roda de novo e, se tudo passar, cria a versão no GitHub com o `.deb` e o `.rpm`
-   anexados.
+As versões saem por objetivo, não a cada merge nem a cada correção. Cada uma é um marco com um
+objetivo escrito do ponto de vista de quem usa, e só é publicada quando cumpre os critérios de
+[docs/versoes.md](docs/versoes.md), entre eles o
+[roteiro de teste no teclado de verdade](docs/teste-no-teclado.md). Versão de correção, só para
+defeito que atrapalha o uso. Só o mantenedor publica; a esteira recusa uma tag que não tenha sido
+preparada.
 
 ## Regras para mexer no protocolo
 
@@ -173,6 +235,6 @@ O teclado aceita comandos que mudam tudo de uma vez, sem confirmação. Por isso
 ## Estilo do código
 
 - O código e os comentários são em português, como o resto do projeto.
-- Comentário explica o porquê, não repete o que a linha faz.
+- Poucos comentários, e só os que dizem o porquê (ver "Código limpo").
 - A interface é para quem não é técnico: mensagem de erro diz o que fazer, sem mandar a pessoa
   para o terminal.
