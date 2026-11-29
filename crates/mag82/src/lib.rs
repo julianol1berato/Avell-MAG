@@ -725,7 +725,32 @@ impl Teclado {
         self.gravar_grade(area, g)
     }
 
+    /// Roda `f` com a luz da área ligada. Com a luz desligada o teclado guarda as cores fixas mas
+    /// não as informa na leitura (conferido no MAG82, firmware 0.0.2.0): quem lesse assim veria
+    /// uma grade sem cor fixa nenhuma e, ao gravar por cima, apagaria todas. Por isso a luz é
+    /// ligada com brilho zero, que não acende nada, só enquanto `f` roda.
+    fn com_a_luz_ligada<T>(&mut self, area: u8, f: impl FnOnce(&mut Self) -> Resultado<T>) -> Resultado<T> {
+        let luz = self.luz_de(area)?;
+        if luz.ligada {
+            return f(self);
+        }
+        let efeitos = self.areas_luz()?.iter().find(|a| a.indice == area).map_or(EFEITOS, |a| a.efeitos);
+        self.definir_luz_de(area, efeitos, &Luz { ligada: true, brilho: 0, ..luz })?;
+        // as cores fixas voltam à leitura de 10 a 55 ms depois de a luz ligar (medido); lendo
+        // antes disso, a grade ainda vem vazia
+        if self.arquivo.is_some() {
+            std::thread::sleep(Duration::from_millis(150));
+        }
+        let resultado = f(self);
+        self.definir_luz_de(area, efeitos, &luz)?;
+        resultado
+    }
+
     fn ler_grade(&mut self, area: u8, paginas: usize) -> Resultado<Grade> {
+        self.com_a_luz_ligada(area, |t| t.ler_grade_direto(area, paginas))
+    }
+
+    fn ler_grade_direto(&mut self, area: u8, paginas: usize) -> Resultado<Grade> {
         let mut bruto = Vec::with_capacity(paginas * Grade::BYTES_PAGINA);
         for pagina in 0..paginas as u8 {
             let r = self.ler(&[grupo::LIGHTING, 3, area, pagina])?;
@@ -735,6 +760,10 @@ impl Teclado {
     }
 
     fn gravar_grade(&mut self, area: u8, g: &Grade) -> Resultado<()> {
+        self.com_a_luz_ligada(area, |t| t.gravar_grade_ligada(area, g))
+    }
+
+    fn gravar_grade_ligada(&mut self, area: u8, g: &Grade) -> Resultado<()> {
         let paginas = g.bruto.len().div_ceil(Grade::BYTES_PAGINA);
         // No modo "só as cores fixas" o teclado ignora o pedido de soltar uma cor: a posição
         // continua fixa. Fora desse modo ele aceita, então a gravação passa por outro efeito por
@@ -762,7 +791,7 @@ impl Teclado {
             self.comando(&dados)?;
         }
         for _ in 0..50 {
-            let mut lida = self.ler_grade(area, paginas)?;
+            let mut lida = self.ler_grade_direto(area, paginas)?;
             lida.bruto.truncate(g.bruto.len());
             if lida.mesmas_fixas(g) {
                 return Ok(());

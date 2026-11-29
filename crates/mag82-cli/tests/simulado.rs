@@ -273,3 +273,39 @@ fn troca_automatica_de_perfil() {
     assert!(!certo && texto.contains("não há regra"), "{texto}");
     std::fs::remove_dir_all(&pasta).ok();
 }
+
+#[test]
+fn cores_fixas_com_a_luz_desligada() {
+    // o teclado não informa as cores fixas com a luz desligada; o programa precisa vê-las assim
+    // mesmo, ou uma gravação apagaria as que já existem
+    let pasta = std::env::temp_dir().join(format!("mag82-cli-luz-{}", std::process::id()));
+    std::fs::create_dir_all(&pasta).unwrap();
+    let arquivo = pasta.join("apagada.mag82");
+    let caminho = arquivo.to_str().unwrap();
+    ok(&["exportar", caminho]);
+    let original = std::fs::read_to_string(&arquivo).unwrap();
+    let mut texto = String::new();
+    let mut secao = "";
+    for linha in original.lines() {
+        if linha.starts_with('[') {
+            secao = linha;
+        }
+        if linha.starts_with("fixa ") {
+            continue;
+        }
+        texto.push_str(if linha == "ligada sim" { "ligada nao" } else { linha });
+        texto.push('\n');
+        if linha.starts_with("paleta ") && secao == "[luz-teclas]" {
+            texto.push_str("fixa 3,7 00ff00\nfixa 0,0 ff0000\n");
+        }
+        if linha.starts_with("paleta ") && secao == "[luz-lateral]" {
+            texto.push_str("fixa 5 0000ff\n");
+        }
+    }
+    std::fs::write(&arquivo, texto).unwrap();
+    // importa (a luz é desligada antes das cores), confere relendo, e nada sobra por gravar
+    let saida = ok(&["importar", caminho]);
+    assert!(saida.contains("cor fixa de 6 teclas") && saida.contains("cor fixa de 1 LED da lateral"), "{saida}");
+    assert!(saida.contains("configuração importada e conferida"), "{saida}");
+    std::fs::remove_dir_all(&pasta).ok();
+}
