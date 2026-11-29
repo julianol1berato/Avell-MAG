@@ -1,0 +1,53 @@
+name: Issues
+
+# Faz a parte mecânica de cada issue: põe o responsável, o tipo, a área, a versão afetada e o
+# marco da próxima versão, e reescreve o roadmap (a issue fixada com a etiqueta "roadmap").
+# Só lê e escreve issues, com os roteiros que estão na main; nunca executa nada vindo da issue.
+on:
+  issues:
+    types: [opened, edited, reopened, closed, deleted, labeled, unlabeled, milestoned, demilestoned]
+  milestone:
+    types: [created, edited, opened, closed, deleted]
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: issues
+  cancel-in-progress: false
+
+jobs:
+  triagem:
+    name: Classificar a issue
+    if: >-
+      github.event_name == 'issues' && !github.event.issue.pull_request &&
+      contains(fromJSON('["opened", "edited", "reopened", "labeled"]'), github.event.action)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Responsável, tipo, área, versão afetada e marco
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMERO: ${{ github.event.issue.number }}
+        run: scripts/triar-issue.py "$NUMERO" --aplicar
+
+  roadmap:
+    name: Atualizar o roadmap
+    needs: triagem
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Reescrever a issue do roadmap
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/roadmap.py --aplicar > /dev/null

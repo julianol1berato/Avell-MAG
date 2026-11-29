@@ -112,6 +112,13 @@ seguir":
 - **Comando novo enviado ao teclado**, ou função nova no catálogo.
 - **Mudar a esteira, as regras de proteção ou a licença.**
 
+## Issues
+
+A classificação das issues é automática: responsável, tipo, área, versão afetada e marco vêm da
+esteira (`scripts/triar-issue.py`), e o roadmap é uma issue fixada que ela reescreve
+(`scripts/roadmap.py`). Não edite o roadmap à mão; mude a issue ou o marco. Issue nova se abre
+pelo formulário, e defeito achado depois de uma versão entra no marco da seguinte.
+
 ## Onde ficam as coisas
 
 - `crates/mag82/src/lib.rs`: o protocolo, os bloqueios, o catálogo de funções e de teclas.

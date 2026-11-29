@@ -337,8 +337,9 @@ O [CONTRIBUTING.md](CONTRIBUTING.md) explica o caminho, do fork ao merge. Para q
 há o [AGENTS.md](AGENTS.md). Em resumo: todo pull
 request traz o comprovante de que foi testado no computador de quem o fez, diz com clareza se e
 onde houve uso de IA, e o código vem limpo, sem comentário sobrando. As versões saem por objetivo,
-não a cada merge ([docs/versoes.md](docs/versoes.md)); o que já saiu está no
-[CHANGELOG.md](CHANGELOG.md).
+não a cada merge ([docs/versoes.md](docs/versoes.md)). O que vem na próxima está no
+[roadmap](https://github.com/julianol1berato/Avell-MAG/issues?q=is%3Aissue+label%3Aroadmap), e o
+que já saiu, no [CHANGELOG.md](CHANGELOG.md).
 
 ### Desenvolvimento
 
