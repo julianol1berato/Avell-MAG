@@ -1,7 +1,5 @@
-//! Protocolo do teclado VOLCANOS MAG82 (USB 1ca6:3920) sobre hidraw.
-//!
-//! Pacotes de 64 bytes na interface 3 (usage page 0xFFB0), no formato
-//! `[grupo, subcomando, argumentos..., zeros]`.
+//! Protocolo do teclado VOLCANOS MAG82 (USB 1ca6:3920) sobre hidraw: pacotes de 64 bytes na
+//! interface 3 (usage page 0xFFB0), no formato `[grupo, subcomando, argumentos..., zeros]`.
 //! A resposta repete grupo e subcomando.
 
 pub mod automatico;
@@ -37,11 +35,8 @@ pub const CAMADAS: u8 = 4;
 pub const CAMADA_FN: u8 = 1;
 /// Nas camadas acima da base: a tecla faz o mesmo que na camada base.
 pub const FUNCAO_PADRAO: u16 = 1;
-/// Código da própria tecla Fn.
 pub const TECLA_FN: u16 = 0xF101;
-/// Área de luz das teclas.
 pub const AREA_TECLAS: u8 = 0;
-/// Área de luz da faixa lateral do teclado.
 pub const AREA_LATERAL: u8 = 1;
 
 mod grupo {
@@ -195,15 +190,12 @@ impl Teclado {
         Ok(Self { arquivo: Some(arquivo), verboso: false })
     }
 
-    /// Espera até `limite` por dados; devolve `true` se há algo para ler.
     fn aguardar(arquivo: &File, limite: Duration) -> bool {
         let mut pfd = libc::pollfd { fd: arquivo.as_raw_fd(), events: libc::POLLIN, revents: 0 };
         // SAFETY: `pfd` é uma estrutura válida e o descritor pertence a `self.arquivo`.
         unsafe { libc::poll(&mut pfd, 1, limite.as_millis() as libc::c_int) > 0 }
     }
 
-    /// Envia `[grupo, sub, args...]` e devolve a resposta de 64 bytes.
-    ///
     /// Confere só grupo e subcomando na resposta; as leituras usam [`Teclado::ler`], que confere
     /// o pedido inteiro.
     pub fn comando(&mut self, dados: &[u8]) -> Resultado<[u8; TAM]> {
@@ -219,13 +211,12 @@ impl Teclado {
         self.trocar(dados, dados.len())
     }
 
-    /// Envia o pacote e espera a resposta cujos primeiros `eco` bytes repetem o pedido.
+    /// Espera a resposta cujos primeiros `eco` bytes repetem o pedido.
     ///
-    /// Segura uma trava exclusiva no dispositivo durante a troca: todos os leitores do hidraw
-    /// recebem todas as respostas, e sem a trava dois processos nossos (GUI e linha de comando)
-    /// pegariam a resposta um do outro. Reenvia se não houver resposta: o teclado atende um
-    /// comando por vez e descarta o nosso quando outro programa (ex.: o configurador web no
-    /// navegador, que não usa a trava) está falando com ele.
+    /// Segura uma trava exclusiva durante a troca: todo leitor do hidraw recebe todas as respostas,
+    /// e sem ela dois processos nossos (GUI e linha de comando) pegariam a resposta um do outro.
+    /// Reenvia se não houver resposta: o teclado atende um comando por vez e descarta o nosso
+    /// quando outro programa (ex.: o configurador web, que não usa a trava) está falando com ele.
     fn trocar(&mut self, dados: &[u8], eco: usize) -> Resultado<[u8; TAM]> {
         if dados.is_empty() || dados.len() > TAM {
             return Err(Erro::Invalido(format!("o pacote precisa ter de 1 a {TAM} bytes")));
@@ -234,7 +225,6 @@ impl Teclado {
             return Err(Erro::Bloqueado);
         }
         let Some(arquivo) = self.arquivo.as_mut() else {
-            // teclado simulado: mesma conversa, sem dispositivo
             let resposta = simulado::Simulado::compartilhado().lock().ok().and_then(|mut s| s.responder(dados));
             if self.verboso {
                 eprintln!("  -> {}", hexa(dados));
@@ -323,9 +313,8 @@ impl Teclado {
         self.esperar("a taxa de resposta", |t| Ok(t.taxas()?.1 == codigo))
     }
 
-    /// Depois de uma gravação, relê até o teclado devolver o valor novo. Ele leva alguns
-    /// milissegundos para refletir o que foi gravado; sem esperar, quem lê logo em seguida
-    /// recebe o valor antigo e pode regravá-lo por cima.
+    /// Relê até o teclado devolver o valor gravado. Ele leva alguns milissegundos para refletir a
+    /// gravação; sem esperar, quem lê logo em seguida recebe o valor antigo e pode regravá-lo.
     fn esperar(&mut self, o_que: &str, mut confere: impl FnMut(&mut Self) -> Resultado<bool>) -> Resultado<()> {
         for _ in 0..50 {
             if confere(self)? {
@@ -349,7 +338,6 @@ impl Teclado {
         self.trocar(&[grupo::GLOBAL, 6, 0], 2).map(|_| ())
     }
 
-    /// Tira o teclado do modo de calibração e apaga o marcador em disco.
     pub fn encerrar_calibracao(&mut self) -> Resultado<()> {
         self.trocar(&[grupo::GLOBAL, 6, 1], 2)?;
         registro::marcar_calibracao(false);
@@ -365,8 +353,6 @@ impl Teclado {
         Ok((total, atual))
     }
 
-    /// Troca o perfil ativo. Todas as configurações (teclas, luz) passam a ser as do novo perfil.
-    ///
     /// Só retorna quando o teclado confirma a troca: logo depois do comando ele ainda responde
     /// com os dados do perfil anterior.
     pub fn definir_perfil(&mut self, indice: u8) -> Resultado<()> {
@@ -424,8 +410,7 @@ impl Teclado {
         })
     }
 
-    /// Liga o SOCD entre duas teclas opostas (ex.: A e D). `cod_a` e `cod_b` são as funções
-    /// atuais das teclas.
+    /// SOCD entre duas teclas opostas (ex.: A e D); `cod_a` e `cod_b` são as funções atuais delas.
     pub fn definir_socd(&mut self, a: Pos, b: Pos, cod_a: u16, cod_b: u16, modo: ModoSocd) -> Resultado<()> {
         if a == b {
             return Err(Erro::Invalido("o SOCD precisa de duas teclas diferentes".into()));
@@ -495,45 +480,39 @@ impl Teclado {
         dados.extend_from_slice(corpo);
         self.enviar_avancada(&dados, nome)?;
         self.esperar(nome, |t| Ok(t.avancada(pos)? == esperada))?;
-        // uma tecla só não sustenta o par, e a outra ficaria apontando para cá
         match par {
             Some(par) => self.remover_avancada(par),
             None => Ok(()),
         }
     }
 
-    /// Multiponto: até três funções, cada uma acionada quando a tecla passa de uma profundidade.
     pub fn definir_mpt(&mut self, pos: Pos, mpt: &Mpt) -> Resultado<()> {
         mpt.validar()?;
         let corpo: Vec<u8> = mpt.teclas.iter().chain(&mpt.pontos).flat_map(|v| v.to_le_bytes()).collect();
         self.gravar_avancada(pos, 2, &corpo, Avancada::Mpt(*mpt), "o multiponto")
     }
 
-    /// Dupla função: um toque curto envia uma função, segurar envia outra.
     pub fn definir_mt(&mut self, pos: Pos, mt: &Mt) -> Resultado<()> {
         mt.validar()?;
         let corpo: Vec<u8> = [mt.toque, mt.segura, mt.tempo].iter().flat_map(|v| v.to_le_bytes()).collect();
         self.gravar_avancada(pos, 3, &corpo, Avancada::Mt(*mt), "a dupla função")
     }
 
-    /// Contínuo: um toque deixa a função pressionada até o toque seguinte.
     pub fn definir_tgl(&mut self, pos: Pos, tgl: &Tgl) -> Resultado<()> {
         tgl.validar()?;
         let corpo: Vec<u8> = [tgl.tecla, tgl.tempo].iter().flat_map(|v| v.to_le_bytes()).collect();
         self.gravar_avancada(pos, 4, &corpo, Avancada::Tgl(*tgl), "o acionamento contínuo")
     }
 
-    /// Ao soltar: uma função ao pressionar e outra ao soltar a tecla.
     pub fn definir_end(&mut self, pos: Pos, end: &End) -> Resultado<()> {
         end.validar()?;
         let corpo: Vec<u8> = [end.ao_pressionar, end.ao_soltar, end.atraso].iter().flat_map(|v| v.to_le_bytes()).collect();
         self.gravar_avancada(pos, 5, &corpo, Avancada::End(*end), "o acionamento ao soltar")
     }
 
-    /// Liga o RS entre duas teclas: vale a que estiver mais pressionada, e as duas quando ambas
-    /// chegam ao fundo. `cod_a` e `cod_b` são as funções atuais das teclas; `atraso` em ms. A
-    /// troca acontece no instante em que uma tecla passa a outra em profundidade, e o atraso não
-    /// muda isso: com 0, 200 e 500 ms a troca veio de 0 a 2 ms depois do cruzamento (firmware
+    /// RS entre duas teclas: vale a mais pressionada, e as duas quando ambas chegam ao fundo. A
+    /// troca acontece no instante em que uma tecla passa a outra em profundidade, e `atraso` (ms)
+    /// não muda isso: com 0, 200 e 500 ms a troca veio de 0 a 2 ms depois do cruzamento (firmware
     /// 0.0.2.0). O teclado guarda o valor, mas nenhum efeito dele foi medido.
     pub fn definir_rs(&mut self, a: Pos, b: Pos, cod_a: u16, cod_b: u16, atraso: u16) -> Resultado<()> {
         if a == b {
@@ -556,8 +535,6 @@ impl Teclado {
         self.esperar("o RS", |t| Ok(t.avancada(a)? == de_a && t.avancada(b)? == de_b))
     }
 
-    /// Põe um DKS na tecla: até quatro funções, cada uma acionada em momentos diferentes do
-    /// curso (ver [`Dks`]). Se a tecla fazia parte de um par SOCD ou RS, o par é desfeito.
     pub fn definir_dks(&mut self, pos: Pos, dks: &Dks) -> Resultado<()> {
         dks.validar()?;
         let mut corpo: Vec<u8> = dks.teclas.iter().flat_map(|v| v.to_le_bytes()).collect();
@@ -567,7 +544,6 @@ impl Teclado {
         self.gravar_avancada(pos, 1, &corpo, Avancada::Dks(*dks), "o DKS")
     }
 
-    /// Remove a função avançada (SOCD etc.) de uma tecla.
     pub fn remover_avancada(&mut self, pos: Pos) -> Resultado<()> {
         self.enviar_avancada(&[grupo::TECLA_AVANCADA, 2, pos.0, pos.1, 0], "a remoção da função avançada")?;
         self.esperar("a remoção da função avançada", |t| Ok(t.avancada(pos)? == Avancada::Nenhuma))
@@ -581,7 +557,6 @@ impl Teclado {
         Ok((r[3], u16le(&r, 4)))
     }
 
-    /// Lê a macro `indice` (a partir de 0): o modo e todas as ações.
     pub fn macro_gravada(&mut self, indice: u8) -> Resultado<Macro> {
         let r = self.ler(&[grupo::MACRO, 1, indice])?;
         let (valida, total, repeticoes) = (r[3] == 1, u16le(&r, 4) as usize, u16le(&r, 6));
@@ -600,7 +575,6 @@ impl Teclado {
         Ok(Macro { valida, modo, repeticoes: repeticoes.max(1), acoes })
     }
 
-    /// Grava a macro `indice` e só retorna quando a leitura devolve a mesma macro.
     pub fn definir_macro(&mut self, indice: u8, m: &Macro) -> Resultado<()> {
         m.validar()?;
         // as macros dividem o mesmo espaço: a nova precisa caber junto com as outras
@@ -632,15 +606,13 @@ impl Teclado {
         self.esperar("a macro", |t| Ok(t.macro_gravada(indice)? == esperada))
     }
 
-    /// Apaga a macro `indice`: fica sem ações e marcada como vazia.
     pub fn apagar_macro(&mut self, indice: u8) -> Resultado<()> {
         self.definir_macro(indice, &Macro::default())
     }
 
     // ---------- iluminação ----------
 
-    /// Áreas de luz do teclado: a das teclas ([`AREA_TECLAS`]) e, se houver, a faixa lateral
-    /// ([`AREA_LATERAL`]), cada uma com sua quantidade de efeitos e de LEDs.
+    /// A área das teclas ([`AREA_TECLAS`]) e, se houver, a faixa lateral ([`AREA_LATERAL`]).
     pub fn areas_luz(&mut self) -> Resultado<Vec<AreaLuz>> {
         let r = self.ler(&[grupo::GLOBAL, 8, 0])?;
         Ok((0..(r[3] as usize).min(15))
@@ -704,10 +676,8 @@ impl Teclado {
         self.ler_grade(AREA_TECLAS, Grade::PAGINAS)
     }
 
-    /// Grava as cores fixas das teclas e só retorna quando o teclado passa a devolvê-las na leitura.
-    ///
-    /// O teclado leva alguns milissegundos para refletir a gravação; sem esperar, quem lê logo em
-    /// seguida (outro `mag82 cor`, por exemplo) recebe a grade antiga e, ao regravar, desfaz esta.
+    /// Só retorna quando a leitura devolve as cores gravadas: sem esperar, quem lê logo em seguida
+    /// (outro `mag82 cor`, por exemplo) recebe a grade antiga e, ao regravar, desfaz esta.
     pub fn definir_grade(&mut self, g: &Grade) -> Resultado<()> {
         self.gravar_grade(AREA_TECLAS, g)
     }
@@ -822,13 +792,12 @@ impl Teclado {
         Ok(layout)
     }
 
-    /// Remapeia uma tecla na camada base e devolve o código que o teclado passou a usar.
+    /// Na camada base; devolve o código que o teclado passou a usar.
     pub fn definir_funcao(&mut self, pos: Pos, codigo: u16) -> Resultado<u16> {
         self.definir_funcao_na_camada(0, pos, codigo)
     }
 
-    /// Muda o que uma tecla faz numa camada (ver [`Teclado::layout_da_camada`]) e devolve o
-    /// código que o teclado passou a usar.
+    /// Devolve o código que o teclado passou a usar (ver [`Teclado::layout_da_camada`]).
     pub fn definir_funcao_na_camada(&mut self, camada: u8, pos: Pos, codigo: u16) -> Resultado<u16> {
         if camada >= CAMADAS {
             return Err(Erro::Invalido(format!("camada inexistente: use de 0 a {}", CAMADAS - 1)));
@@ -879,7 +848,6 @@ impl Teclado {
         Ok(lido)
     }
 
-    /// O que uma tecla faz numa camada.
     pub fn funcao_na_camada(&mut self, camada: u8, pos: Pos) -> Resultado<u16> {
         let r = self.ler(&[grupo::LAYOUT, 3, camada, pos.0, pos.1])?;
         Ok(u16le(&r, 5))
@@ -998,7 +966,6 @@ pub const MACRO_ACOES_POR_PAGINA: usize = 15;
 pub const MACRO_ACOES_MAX: usize = 255 * MACRO_ACOES_POR_PAGINA;
 /// Maior espera de uma ação, em milissegundos.
 pub const MACRO_ESPERA_MAX: u16 = 32767;
-/// Maior número de repetições de uma macro.
 pub const MACRO_REPETICOES_MAX: u16 = 9999;
 
 /// Código da função que dispara a macro `indice` (a partir de 0).
@@ -1205,20 +1172,17 @@ impl Macro {
 /// avançada. A gravação recusada não muda o que a tecla tinha.
 const RECUSADA: u8 = 0xFF;
 
-/// Verdadeiro se a função pode ser usada dentro de uma função avançada: nas vagas do DKS, do
-/// multiponto, da dupla função, do contínuo e do ao soltar, e como função de uma tecla de um par
-/// SOCD ou RS.
+/// Verdadeiro se a função pode ser usada numa função avançada (vaga de DKS, multiponto, dupla
+/// função, contínuo e ao soltar, ou tecla de um par SOCD ou RS). Só servem **teclas comuns,
+/// sozinhas**: os códigos abaixo de `0x100`.
 ///
-/// Só servem **teclas comuns, sozinhas**: os códigos abaixo de `0x100`.
+/// O teclado recusa, em qualquer tipo e vaga, os códigos de `0x1000` em diante: multimídia
+/// (`0x2…`), luzes, perfis, macros e as outras funções do próprio teclado (`0xF…`), e as teclas
+/// com modificadores marcadas com o bit `0x10` no byte alto (`0x10…` a `0x1F…`).
 ///
-/// O teclado recusa, em qualquer tipo e em qualquer vaga, os códigos de `0x1000` em diante:
-/// multimídia (`0x2…`), luzes, perfis, macros e as outras funções do próprio teclado (`0xF…`),
-/// e as teclas com modificadores marcadas com o bit `0x10` no byte alto (`0x10…` a `0x1F…`).
-///
-/// Os códigos de `0x0100` a `0x0FFF` (uma tecla com Ctrl, Shift, Alt ou Super no byte alto) ele
-/// aceita gravar e devolve na leitura, mas **não envia o modificador**: digitando, um multiponto,
-/// um contínuo, um DKS e uma tecla remapeada com `0x0107` (Ctrl + D) enviaram só o D. Por isso
-/// também não servem: gravá-los daria uma função que parece uma coisa e faz outra.
+/// Os códigos de `0x0100` a `0x0FFF` (tecla com Ctrl, Shift, Alt ou Super no byte alto) ele grava
+/// e devolve na leitura, mas **não envia o modificador**: digitando, um multiponto, um contínuo,
+/// um DKS e uma tecla remapeada com `0x0107` (Ctrl + D) enviaram só o D. Por isso não servem.
 ///
 /// Medido no teclado (firmware 0.0.2.0) gravando na tecla Insert: as 88 teclas de [`funcoes`]
 /// (todas menos a Fn) no multiponto e uma amostra delas nos outros tipos, todas aceitas; todas
@@ -1242,7 +1206,6 @@ pub fn teclado_aceita_em_avancada(tipo: u8, codigo: u16) -> bool {
     codigo < 0x1000 || (tipo == 1 && (0x4100..=0x4BFF).contains(&codigo))
 }
 
-/// Nome de uma função para mensagens: o do catálogo de especiais ou o da tecla.
 fn nome_da_funcao(codigo: u16) -> String {
     if let Some(e) = especial(codigo) {
         return e.nome.to_string();
@@ -1253,8 +1216,7 @@ fn nome_da_funcao(codigo: u16) -> String {
     }
 }
 
-/// Recusa, antes de gravar, as funções que o teclado não aceita numa função avançada (ver
-/// [`serve_em_avancada`]). `onde` completa a frase: "no multiponto", "na dupla função".
+/// `onde` completa a frase do erro: "no multiponto", "na dupla função".
 fn validar_funcoes(onde: &str, codigos: &[u16]) -> Resultado<()> {
     match codigos.iter().find(|c| !serve_em_avancada(**c)) {
         // modificadores sem a marca de combinação: o teclado grava, mas ao digitar sai só a tecla
@@ -1299,8 +1261,7 @@ pub const TEMPO_MIN: u16 = 10;
 pub const TEMPO_MAX: u16 = 1000;
 
 /// Multiponto (MPT): a função `teclas[i]` (0 = vaga livre) é acionada quando a tecla passa de
-/// `pontos[i]`, em milésimos de milímetro. As profundidades usadas precisam crescer. Como em
-/// todos os tipos avançados, as funções precisam ser teclas comuns (ver [`serve_em_avancada`]).
+/// `pontos[i]`, em milésimos de milímetro. As profundidades usadas precisam crescer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Mpt {
     pub teclas: [u16; 3],
@@ -1397,7 +1358,6 @@ fn validar_tempo(tempo: u16) -> Resultado<()> {
 /// Menor e maior distância aceitas nos dois pontos do DKS, em milésimos de milímetro.
 pub const DKS_MIN: u16 = 100;
 pub const DKS_MAX: u16 = 3300;
-/// Os quatro momentos do curso em que um DKS pode agir.
 pub const DKS_MOMENTOS: [&str; 4] =
     ["ao descer até o início", "ao chegar ao fundo", "ao sair do fundo", "ao voltar ao início"];
 
@@ -1508,7 +1468,6 @@ impl Dks {
 /// O que o teclado envia quando as duas teclas de um par SOCD estão pressionadas.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ModoSocd {
-    /// Vale a última tecla pressionada.
     UltimaVence,
     /// A primeira tecla do par sempre vence.
     PrioridadeA,
@@ -1564,7 +1523,6 @@ pub fn posicao_do_led_lateral(i: usize, total: usize) -> (Lado, f64) {
     }
 }
 
-/// Uma área de luz, como o teclado a descreve.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AreaLuz {
     pub indice: u8,
@@ -1687,7 +1645,6 @@ impl Grade {
         Rgb(self.bruto[i + 2], self.bruto[i + 1], self.bruto[i])
     }
 
-    /// Quantidade de LEDs da grade.
     pub fn leds(&self) -> usize {
         self.bruto.len() / 4
     }
@@ -1823,7 +1780,6 @@ impl Atuacao {
         self.corpo[16] != 0
     }
 
-    /// Confere as faixas de cada campo e se as zonas mortas deixam algum curso útil.
     /// O firmware aceita qualquer valor, inclusive zonas mortas que cobrem o curso inteiro.
     pub fn validar(&self) -> Resultado<()> {
         for campo in Campo::TODOS {
@@ -1901,7 +1857,6 @@ pub fn nome_efeito_de(area: u8, efeitos: u8, modo: u8) -> String {
     }
 }
 
-/// Nome do efeito de luz das teclas.
 pub fn nome_efeito(modo: u8) -> String {
     nome_efeito_de(AREA_TECLAS, EFEITOS, modo)
 }
@@ -1993,9 +1948,7 @@ pub fn apelido(nome: &str) -> String {
 /// Família de uma função especial, para agrupar nas listas.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Familia {
-    /// Dispara uma macro gravada no teclado.
     Macro,
-    /// Faz o papel do mouse: botões, movimento e roda.
     Mouse,
     /// Combinação de teclas pronta, como Super + D.
     Atalho,
@@ -2101,7 +2054,6 @@ pub const ESPECIAIS: &[Especial] = &[
     esp(0xF103, "Mudar para a 3ª camada", "Cam.3", Familia::Reservada),
 ];
 
-/// A função especial com este código, se houver.
 pub fn especial(codigo: u16) -> Option<&'static Especial> {
     ESPECIAIS.iter().find(|e| e.codigo == codigo)
 }
@@ -2424,9 +2376,6 @@ mod testes {
         assert!(validar_par("o RS", 0x04, 0x07).is_ok());
     }
 
-    /// A regra do programa contra o que o teclado de verdade respondeu (`avancadas-medidas.txt`):
-    /// nenhuma função recusada pelo teclado pode passar, e nenhuma tecla comum aceita pode ser
-    /// barrada. As teclas com modificadores o teclado aceita, mas não servem (ele envia só a tecla).
     #[test]
     fn combinacoes_precisam_da_marca() {
         assert_eq!(combinacao(0x1807), Some((vec!["Super"], 0x07)));
@@ -2457,6 +2406,9 @@ mod testes {
         }
     }
 
+    /// A regra do programa contra o que o teclado de verdade respondeu (`avancadas-medidas.txt`):
+    /// nenhuma função recusada pelo teclado pode passar, e nenhuma tecla comum aceita pode ser
+    /// barrada. As teclas com modificadores o teclado aceita, mas não servem (ele envia só a tecla).
     #[test]
     fn tabela_do_teclado() {
         let mut medidas = 0;

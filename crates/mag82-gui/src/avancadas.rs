@@ -132,7 +132,6 @@ fn mm(linha: &adw::SpinRow) -> u16 {
     (linha.value() * 1000.0).round() as u16
 }
 
-/// Controles de uma das quatro funções do DKS.
 struct FuncaoDks {
     qual: gtk::DropDown,
     /// Momento, segura, momento, segura, momento, segura, momento (ver [`Dks::casas`]).
@@ -184,7 +183,6 @@ impl PainelAvancadas {
         let coluna = || gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(18).build();
 
         let lista_nomes = gtk::StringList::new(&nomes);
-        // ----- tipo: uma faixa de partes iguais, como o seletor de modos -----
         let tipos = gtk::Box::builder().css_classes(["linked"]).homogeneous(true).visible(false).build();
         let mut tipo_btns: Vec<gtk::ToggleButton> = Vec::new();
         for (_, nome, _) in TIPOS {
@@ -198,7 +196,6 @@ impl PainelAvancadas {
         }
         let explicacao = gtk::Label::builder().wrap(true).xalign(0.0).css_classes(["dim-label"]).build();
 
-        // ----- DKS -----
         let p_dks = coluna();
         let g_pontos = grupo("Pontos do curso");
         let dks_inicio = profundidade("Início", "Distância, em mm, dos momentos 1 e 4", 1.5);
@@ -243,7 +240,6 @@ impl PainelAvancadas {
             .collect();
         p_dks.append(&g_funcoes);
 
-        // ----- dupla função -----
         let g_mt = grupo("Dupla função");
         let mt_toque = lista_de_funcoes("No toque curto, envia", &nomes);
         let mt_segura = lista_de_funcoes("Ao segurar, envia", &nomes);
@@ -252,14 +248,12 @@ impl PainelAvancadas {
         g_mt.add(&mt_segura);
         g_mt.add(&mt_tempo);
 
-        // ----- contínuo -----
         let g_tgl = grupo("Contínuo");
         let tgl_tecla = lista_de_funcoes("Fica pressionada", &nomes);
         let tgl_tempo = tempo();
         g_tgl.add(&tgl_tecla);
         g_tgl.add(&tgl_tempo);
 
-        // ----- multiponto: uma linha por profundidade -----
         let g_mpt = adw::PreferencesGroup::builder()
             .title("Profundidades")
             .description("O que a tecla envia a partir de cada profundidade, em milímetros, da mais rasa à mais funda.")
@@ -283,7 +277,6 @@ impl PainelAvancadas {
             })
             .collect();
 
-        // ----- ao soltar -----
         let g_end = grupo("Ao soltar");
         let end_pressionar = lista_de_funcoes("Ao pressionar, envia", &nomes);
         let end_soltar = lista_de_funcoes("Ao soltar, envia", &nomes);
@@ -344,7 +337,6 @@ impl PainelAvancadas {
         p
     }
 
-    /// Mostra o painel e a explicação do tipo escolhido na lista.
     fn trocar_tipo(&self) {
         let (nome, _, explicacao) = TIPOS[self.tipo()];
         self.paineis.set_visible_child_name(nome);
@@ -379,7 +371,6 @@ impl PainelAvancadas {
         self.opcoes.get(lista.selected() as usize).map_or(0, |(c, _)| *c)
     }
 
-    /// Põe uma função avançada na tela: escolhe o tipo dela e preenche o painel.
     pub fn mostrar(&self, avancada: &Avancada) {
         let tipo = match avancada {
             Avancada::Dks(dks) => {
@@ -439,7 +430,6 @@ impl PainelAvancadas {
         self.escolher_tipo(tipo);
     }
 
-    /// A função avançada que está montada no painel do tipo escolhido.
     fn da_tela(&self) -> Avancada {
         match self.tipo() {
             0 => {
@@ -510,7 +500,6 @@ pub fn ligar(ui: &Rc<Ui>) {
 }
 
 impl Ui {
-    /// Ajusta o painel à tecla selecionada: mostra a função avançada que ela tem, ou em branco.
     pub fn atualizar_avancada(&self, selecionadas: &[Pos]) {
         let p = &self.av;
         let dados = self.d.borrow();

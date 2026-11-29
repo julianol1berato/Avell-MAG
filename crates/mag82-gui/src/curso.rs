@@ -1,7 +1,6 @@
-//! Curso ao vivo, no modo Atuação: mostra o quanto cada tecla está afundada enquanto é apertada.
-//! No desenho do teclado, a tecla se enche de cor; numa barra, aparece a profundidade em
-//! milímetros da tecla mais afundada, com o ponto de atuação e as zonas mortas dela: riscadas na
-//! barra, com a medida em milímetros embaixo, e ditas por extenso na legenda.
+//! Curso ao vivo, no modo Atuação: a tecla apertada se enche de cor no desenho do teclado, e uma
+//! barra mostra a profundidade em milímetros da tecla mais afundada, com o ponto de atuação e as
+//! zonas mortas dela.
 
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
@@ -16,7 +15,6 @@ use crate::teclas::Modo;
 use crate::ui::Ui;
 use crate::util::{mm, rotulo_longo};
 
-/// Intervalo entre as leituras do curso.
 const QUADRO: Duration = Duration::from_millis(50);
 /// Altura da barra e da régua com as medidas embaixo dela, em pixels.
 const ALTURA_BARRA: f64 = 34.0;
@@ -35,7 +33,7 @@ pub enum Trecho {
 }
 
 impl Trecho {
-    /// O trecho de um curso, dadas as medidas da tecla (tudo em milésimos de milímetro).
+    /// Medidas em milésimos de milímetro.
     pub fn de(curso: u16, ponto: u16, zona_inicio: u16, zona_fim: u16) -> Self {
         if curso == 0 {
             Trecho::Solta
@@ -109,7 +107,6 @@ impl PainelCurso {
 }
 
 impl PainelCurso {
-    /// A tecla mais afundada na última leitura e o curso dela.
     #[cfg_attr(not(feature = "autoteste"), allow(dead_code))]
     pub fn mais_afundada(&self) -> Option<(Pos, u16)> {
         self.cursos.borrow().iter().filter(|(_, c)| **c > 0).max_by_key(|(_, c)| **c).map(|(p, c)| (*p, *c))
@@ -154,8 +151,6 @@ pub fn ligar(ui: &Rc<Ui>) {
 }
 
 impl Ui {
-    /// Pede os cursos ao teclado, se a chave está ligada, o modo Atuação está à vista e nada
-    /// mais está na fila.
     fn ler_cursos(self: &Rc<Self>) {
         let p = &self.curso;
         // só com a janela em uso: em segundo plano o programa não fica consultando o teclado
@@ -234,10 +229,8 @@ impl Ui {
         p.legenda.set_label(&texto);
     }
 
-    /// A barra do curso da tecla em foco: o fundo é o curso inteiro, as pontas riscadas são as
-    /// zonas mortas, o preenchimento é o quanto ela está afundada e o traço, o ponto de atuação.
-    /// Embaixo, uma régua com as medidas em milímetros: onde acaba a zona do início, o ponto de
-    /// atuação e onde começa a zona do fim. `tinta` é a cor do texto do tema.
+    /// O fundo é o curso inteiro, as pontas riscadas são as zonas mortas, o preenchimento é o quanto
+    /// a tecla está afundada e o traço, o ponto de atuação. `tinta` é a cor do texto do tema.
     fn desenhar_curso(&self, cr: &gtk::cairo::Context, largura: f64, tinta: gdk::RGBA) {
         let altura = ALTURA_BARRA;
         let p = &self.curso;
@@ -249,7 +242,6 @@ impl Ui {
             cr.rectangle(de, 0.0, (ate - de).max(0.0), altura);
             let _ = cr.fill();
         };
-        // cantos arredondados, como os outros controles
         let raio = 6.0;
         cr.new_sub_path();
         cr.arc(largura - raio, raio, raio, -std::f64::consts::FRAC_PI_2, 0.0);

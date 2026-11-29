@@ -1,9 +1,6 @@
-//! Tela de calibração: põe o teclado em modo de calibração, mostra quais teclas já foram
-//! pressionadas até o fundo, tira o teclado desse modo ao concluir e deixa o resumo na tela.
-//!
-//! Em modo de calibração o teclado não digita. Por isso todo caminho de saída (botão, fechar o
-//! diálogo, fechar a janela, fim de sessão) encerra a calibração; e se o programa morrer no
-//! meio, a próxima execução encerra ao conectar (ver `Ui::conectar`).
+//! Diálogo de calibração. Em modo de calibração o teclado não digita: por isso todo caminho de
+//! saída (botão, fechar o diálogo ou a janela, fim de sessão) encerra a calibração; se o programa
+//! morrer no meio, a próxima execução encerra ao conectar (ver `Ui::conectar`).
 
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
@@ -18,7 +15,6 @@ use mag82::{Pos, Resultado};
 use crate::ui::Ui;
 use crate::util::rotulo;
 
-/// Intervalo entre as leituras do estado das teclas durante a calibração.
 const LEITURA: Duration = Duration::from_millis(300);
 
 const TEXTO_INICIO: &str = "A calibração mede de novo o curso de cada tecla. Vale a pena refazer se alguma \
@@ -26,7 +22,6 @@ const TEXTO_INICIO: &str = "A calibração mede de novo o curso de cada tecla. V
     de digitar. Pressione cada tecla até o fundo, uma vez: ela fica verde. Use o mouse para concluir. \
     As teclas que você não pressionar continuam como estavam.";
 
-/// Widgets do diálogo aberto.
 struct Tela {
     dialogo: adw::Dialog,
     area: gtk::DrawingArea,
@@ -42,20 +37,18 @@ pub struct Calibracao {
     /// A calibração terminou e o diálogo mostra o resumo: o botão só fecha.
     concluida: Cell<bool>,
     tela: RefCell<Option<Tela>>,
-    /// Acompanha a calibração em andamento e grava o registro.
     sessao: RefCell<Option<SessaoCalibracao>>,
     /// Tecla -> já calibrada, para o desenho (continua valendo no resumo, depois da sessão).
     estado: RefCell<BTreeMap<Pos, bool>>,
     lendo: Cell<bool>,
 }
 
-/// Lê do teclado a marca de calibrada de cada tecla.
 fn ler_marcas(t: &mut mag82::Teclado, teclas: &[Pos]) -> Resultado<Vec<(Pos, bool)>> {
     teclas.iter().map(|pos| Ok((*pos, t.atuacao(*pos)?.calibrada()))).collect()
 }
 
 impl Ui {
-    /// Abre o diálogo de calibração. Nada é enviado ao teclado até o usuário clicar em iniciar.
+    /// Nada é enviado ao teclado até o usuário clicar em iniciar.
     pub fn abrir_calibracao(self: &Rc<Self>) {
         if self.cal.tela.borrow().is_some() || self.d.borrow().is_none() {
             return;
@@ -116,7 +109,6 @@ impl Ui {
         *self.cal.tela.borrow_mut() = Some(Tela { dialogo, area, texto, progresso, botao });
     }
 
-    /// Fecha o diálogo de calibração, se estiver aberto.
     pub fn fechar_calibracao(&self) {
         let dialogo = self.cal.tela.borrow().as_ref().map(|t| t.dialogo.clone());
         if let Some(dialogo) = dialogo {
@@ -174,7 +166,6 @@ impl Ui {
         );
     }
 
-    /// Lê do teclado quais teclas já foram calibradas.
     fn ler_calibracao(self: &Rc<Self>) {
         if self.cal.lendo.replace(true) {
             return;
@@ -202,7 +193,6 @@ impl Ui {
         );
     }
 
-    /// Atualiza texto, barra e desenho do diálogo com o estado lido.
     fn mostrar_calibracao(&self) {
         let tela = self.cal.tela.borrow();
         let Some(t) = tela.as_ref() else { return };
@@ -231,8 +221,6 @@ impl Ui {
         });
     }
 
-    /// Tira o teclado do modo de calibração, confere as marcas, grava o registro e mostra o
-    /// resumo: no diálogo, se ele ainda está aberto, ou num aviso demorado.
     pub fn concluir_calibracao(self: &Rc<Self>) {
         if !self.cal.ativa.replace(false) {
             return;

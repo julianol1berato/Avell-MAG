@@ -37,10 +37,8 @@ fn sorteio(i: u32, sal: u32) -> f64 {
     f64::from(x % 10_000) / 10_000.0
 }
 
-/// Desenha um quadro da abertura. `t` é o tempo em segundos; parado em 0 quando o sistema pede
-/// para não animar.
+/// `t` é o tempo em segundos; fica em 0 quando o sistema pede para não animar.
 fn desenhar(cr: &cairo::Context, largura: f64, altura: f64, t: f64) {
-    // tela preta com os cantos arredondados
     let raio = 14.0;
     cr.new_sub_path();
     cr.arc(largura - raio, raio, raio, -TAU / 4.0, 0.0);
@@ -52,7 +50,7 @@ fn desenhar(cr: &cairo::Context, largura: f64, altura: f64, t: f64) {
     cr.set_source_rgb(0.02, 0.02, 0.05);
     let _ = cr.paint();
 
-    // estrelas em três velocidades, correndo para a esquerda
+    // estrelas em três velocidades
     for i in 0..90u32 {
         let camada = f64::from(i % 3) + 1.0;
         let x = (sorteio(i, 1) * largura - t * 14.0 * camada).rem_euclid(largura);
@@ -63,7 +61,7 @@ fn desenhar(cr: &cairo::Context, largura: f64, altura: f64, t: f64) {
         let _ = cr.fill();
     }
 
-    // barras de cor subindo e descendo atrás do letreiro
+    // barras de cor atrás do letreiro
     for barra in 0..3 {
         let centro = altura * 0.44 + (t * 1.3 + f64::from(barra) * 0.9).sin() * altura * 0.24;
         let (r, g, b) = fosforo(t * 0.07 + f64::from(barra) / 3.0);
@@ -76,7 +74,7 @@ fn desenhar(cr: &cairo::Context, largura: f64, altura: f64, t: f64) {
         let _ = cr.fill();
     }
 
-    // letreiro em blocos, parado: só o brilho corre, na diagonal
+    // letreiro parado: só o brilho corre, na diagonal
     let ponto = 11.0;
     let (colunas, vao) = (5.0, 1.4);
     let total = ponto * (LETREIRO.len() as f64 * colunas + (LETREIRO.len() as f64 - 1.0) * vao);
@@ -104,7 +102,6 @@ fn desenhar(cr: &cairo::Context, largura: f64, altura: f64, t: f64) {
         }
     }
 
-    // subtítulo fixo
     cr.select_font_face("monospace", cairo::FontSlant::Normal, cairo::FontWeight::Bold);
     cr.set_font_size(13.0);
     let sub = format!("9level.com.br - v{VERSAO}");

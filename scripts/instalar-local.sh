@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Instala o MAG82 só para o usuário atual, em ~/.local, sem root.
-# A única parte que precisa de root é a regra udev que libera o acesso ao teclado; ela é
-# instalada uma vez, com sudo, pelo próprio script (ou pulada com --sem-udev).
+# Instala o MAG82 só para o usuário atual, em ~/.local. Só a regra udev precisa de root (sudo,
+# uma vez; --sem-udev pula).
 # Uso: scripts/instalar-local.sh [--sem-udev]
 set -euo pipefail
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"

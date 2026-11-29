@@ -42,7 +42,6 @@ extern "C" fn ao_encerrar(_: libc::c_int) {
     ENCERRAR.store(true, Ordering::SeqCst);
 }
 
-/// Site do autor, mostrado na janela Sobre e na página Dispositivo.
 pub const SITE_AUTOR: &str = "https://9level.com.br";
 pub const AUTOR_E_CIDADE: &str = "Juliano Liberato · Joinville - SC";
 
@@ -85,7 +84,6 @@ pub struct Ui {
     pub disp: PainelDisp,
     pub cal: Calibracao,
 
-    /// Faixa no topo da janela que anuncia uma versão nova do programa.
     pub faixa_atualizacao: adw::Banner,
     pub fase_atualizacao: Cell<crate::atualizacao::Fase>,
     pub versao_nova: RefCell<Option<crate::atualizacao::Versao>>,
@@ -342,7 +340,6 @@ impl Ui {
         self.mostrar_aviso(texto, 20);
     }
 
-    /// Tira da tela o aviso que estiver aparecendo.
     #[cfg_attr(not(feature = "autoteste"), allow(dead_code))]
     pub fn limpar_aviso(&self) {
         if let Some(aviso) = self.aviso_atual.take() {

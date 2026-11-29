@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Prepara uma versão: no CHANGELOG.md, o que está em "Próxima versão" passa a ser a versão nova,
-# com a data de hoje, e o número novo vai para os arquivos do projeto. Não cria tag nem publica:
-# o resultado vai num pull request, e a tag é criada pelo mantenedor depois do merge.
+# Prepara uma versão: "Próxima versão" do CHANGELOG.md vira a versão nova, com a data de hoje, e
+# o número vai para os arquivos do projeto. Não cria tag nem publica: isso é do mantenedor,
+# depois do merge do pull request.
 # Uso: scripts/preparar-versao.sh 0.2.0
 set -euo pipefail
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"

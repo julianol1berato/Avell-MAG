@@ -15,7 +15,6 @@ const LIGADO: &str = "Ligado: um vigia confere os programas abertos a cada dois 
 
 pub struct PainelAuto {
     pub linha: adw::ExpanderRow,
-    /// As linhas das regras, para refazer a lista.
     regras: RefCell<Vec<adw::ActionRow>>,
     /// Programas abertos, na ordem da lista de escolha.
     nomes: RefCell<Vec<String>>,
@@ -61,7 +60,6 @@ impl PainelAuto {
         Self { linha, regras: RefCell::new(Vec::new()), nomes: RefCell::new(Vec::new()), programa, perfil, nova, atualizar, adicionar }
     }
 
-    /// Relê os programas abertos para a lista de escolha, sem o próprio configurador.
     pub fn ler_programas(&self) {
         let nomes: Vec<String> = automatico::programas_para_escolher().into_iter().filter(|n| !n.starts_with("mag82")).collect();
         let nomes_ref: Vec<&str> = nomes.iter().map(String::as_str).collect();
@@ -96,7 +94,6 @@ pub fn ligar(ui: &Rc<Ui>) {
 }
 
 impl Ui {
-    /// Mostra os ajustes guardados: o interruptor, as regras e os perfis para escolher.
     pub fn preencher_automatico(self: &Rc<Self>, perfis: &[String]) {
         let p = &self.disp.auto;
         let ajustes = Ajustes::ler();
@@ -136,8 +133,6 @@ impl Ui {
         self.d.borrow().as_ref().map(|d| d.perfis.clone()).unwrap_or_default()
     }
 
-    /// Liga ou desliga o recurso: guarda o ajuste, cuida do início com a sessão e, ao ligar, põe
-    /// o vigia para rodar já.
     pub fn ligar_automatico(self: &Rc<Self>, ligado: bool) {
         let mag82 = automatico::linha_de_comando();
         let mut feito = automatico::ligar(ligado, &mag82);

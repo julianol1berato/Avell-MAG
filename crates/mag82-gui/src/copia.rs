@@ -77,7 +77,6 @@ impl Ui {
         });
     }
 
-    /// Lê o arquivo, compara com o teclado e pergunta antes de gravar.
     pub fn importar_de(self: &Rc<Self>, caminho: &Path) {
         let copia = std::fs::read_to_string(caminho).map_err(|e| e.to_string()).and_then(|t| Copia::de_texto(&t).map_err(|e| e.to_string()));
         let copia = match copia {
@@ -120,7 +119,6 @@ impl Ui {
         dialogo.present(Some(&self.janela));
     }
 
-    /// Guarda a configuração atual, grava a do arquivo e relê o teclado.
     fn importar(self: &Rc<Self>, copia: Copia) {
         type Feito = Result<(Dados, PathBuf), (String, Option<PathBuf>)>;
         self.avisar_demorado("Importando a configuração…");

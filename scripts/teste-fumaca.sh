@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Teste de fumaça do programa INSTALADO (pacote .deb/.rpm ou ~/.local), sem teclado conectado:
-# confere que tudo roda como usuário comum, que a janela abre e que o registro vai para a pasta
-# do usuário. É o que a integração contínua roda no Ubuntu e no Fedora.
+# Teste de fumaça do programa INSTALADO (.deb/.rpm ou ~/.local), sem teclado conectado; é o que
+# a integração contínua roda no Ubuntu e no Fedora.
 # Uso: scripts/teste-fumaca.sh        (precisa de xvfb-run e dbus-run-session)
 set -euo pipefail
 falhou() { echo "FALHOU: $*"; exit 1; }
@@ -22,7 +21,6 @@ grep -q "teclado não encontrado" <<<"$saida" || falhou "mensagem inesperada sem
 saida="$(mag82 bruto 020600 2>&1)" || true
 grep -q -e "bloqueado" -e "teclado não encontrado" <<<"$saida" || falhou "comando de calibração bruto não foi recusado: $saida"
 
-# o registro fica na pasta do usuário
 registro="$(mag82 registro)"
 grep -q "^arquivo: $HOME/.local/state/mag82/calibracao.log" <<<"$registro" \
     || falhou "registro fora da pasta do usuário: $registro"

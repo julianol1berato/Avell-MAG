@@ -108,16 +108,11 @@ pub fn descrever_funcao(codigo: u16) -> String {
     }
 }
 
-/// Ícone de uma função especial, para desenhar na tecla: os do tema de ícones do sistema, na
-/// versão simbólica (um traço só, na cor do texto). `None` para as funções sem ícone óbvio
-/// (luzes, perfis, macros) e quando o tema instalado não tem o ícone; aí vale o texto de
-/// [`rotulo_funcao`].
 /// O desenho de uma função, pronto para pôr na tecla, ou `None` se ela não tem um.
 ///
-/// O ícone vem do tema Adwaita, que acompanha o GTK, e não do tema de ícones do sistema: cada
-/// tema desenha (ou deixa de desenhar) esses ícones do seu jeito, e num deles a calculadora
-/// saía em branco. Se o Adwaita não tiver o ícone, vale o do tema do sistema; sem nenhum, o
-/// texto.
+/// O ícone vem do Adwaita, que acompanha o GTK: cada tema do sistema desenha esses ícones do
+/// seu jeito, e num deles a calculadora saía em branco. Sem o do Adwaita, vale o do sistema;
+/// sem nenhum, o texto.
 pub fn desenho_da_funcao(codigo: u16, tamanho: i32) -> Option<gtk::Image> {
     thread_local! {
         static ADWAITA: gtk::IconTheme = {
@@ -240,7 +235,6 @@ impl Modificadores {
         m
     }
 
-    /// Liga ou apaga a linha conforme a função escolhida aceite modificadores.
     pub fn permitir(&self, sim: bool) {
         self.linha.set_sensitive(sim);
         self.linha.set_subtitle(if sim {
@@ -272,7 +266,7 @@ impl Modificadores {
     }
 }
 
-/// Verdadeiro se a função é uma tecla comum, que aceita modificadores junto.
+/// Só as teclas comuns aceitam modificadores junto.
 pub fn aceita_modificadores(codigo: u16) -> bool {
     codigo != 0 && codigo < 0x100 && mag82::funcoes().iter().any(|(c, _)| *c == codigo)
 }

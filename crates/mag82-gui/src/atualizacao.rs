@@ -1,9 +1,6 @@
 //! Atualização do programa: consulta a última versão publicada, baixa o pacote certo para esta
-//! instalação, confere o SHA-256 publicado e instala. Nada acontece sem o usuário aceitar, e a
-//! consulta pode ser desligada na página Dispositivo.
-//!
-//! A primeira metade do arquivo não depende da interface e é coberta por testes com um servidor
-//! local; a segunda liga isso à janela.
+//! instalação, confere o SHA-256 publicado e instala. Nada acontece sem o usuário aceitar.
+//! A primeira metade não depende da interface e é coberta por testes com um servidor local.
 
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -25,7 +22,6 @@ const TAMANHO_MAX: u64 = 64 * 1024 * 1024;
 /// Sem versão nova conhecida, a consulta automática espera este tempo desde a anterior.
 const INTERVALO: u64 = 20 * 3600;
 
-/// De onde vêm a lista de versões e os pacotes.
 #[derive(Debug, Clone)]
 pub struct Fonte {
     api: String,
@@ -91,7 +87,6 @@ pub fn mais_nova(candidata: &str, atual: &str) -> bool {
     }
 }
 
-/// Como o programa foi instalado: decide qual pacote serve e como instalar.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Instalacao {
     Deb,
@@ -168,7 +163,6 @@ fn erro_de_rede(e: ureq::Error) -> String {
     }
 }
 
-/// Pergunta qual é a última versão publicada.
 pub fn consultar(fonte: &Fonte) -> Result<Versao, String> {
     let resposta = agente_http()
         .get(&fonte.api)
@@ -292,8 +286,7 @@ fn trocar_arquivo(origem: &Path, destino: &Path, executavel: bool) -> std::io::R
     std::fs::rename(&provisorio, destino)
 }
 
-/// Atualiza a instalação em `~/.local` a partir do `.tar.gz` da versão. `prefixo` é `~/.local`
-/// e `dados` é a pasta de dados do usuário (`~/.local/share`).
+/// `prefixo` é `~/.local` e `dados`, a pasta de dados do usuário (`~/.local/share`).
 pub fn instalar_local(arquivo: &Path, numero_esperado: &str, prefixo: &Path, dados: &Path) -> Result<(), Falha> {
     const ID: &str = "io.github.mag82linux";
     let erro = |texto: &str| Falha::Erro(texto.to_string());
@@ -362,7 +355,6 @@ pub struct Config {
     pub verificado: u64,
     /// Versão nova já vista e ainda não instalada.
     pub disponivel: String,
-    /// Mostrar o curso das teclas ao vivo no modo Atuação.
     pub curso_ao_vivo: bool,
 }
 
@@ -507,7 +499,6 @@ pub fn ligar(ui: &Rc<Ui>) {
 }
 
 impl Ui {
-    /// Chamado ao abrir o programa: consulta só se o usuário deixou e se já passou o intervalo.
     pub fn atualizacao_ao_abrir(self: &Rc<Self>) {
         if Config::ler().deve_consultar(agora()) {
             self.verificar_atualizacao(false);
@@ -568,7 +559,6 @@ impl Ui {
         });
     }
 
-    /// A janela com as novidades e a escolha: atualizar, deixar para depois ou pular a versão.
     fn oferecer_atualizacao(self: &Rc<Self>) {
         let Some(versao) = self.versao_nova.borrow().clone() else { return };
         let tipo = esta_instalacao().1;
@@ -587,7 +577,6 @@ impl Ui {
             ),
         };
 
-        // ----- cabeçalho: ícone, versão nova e a que está instalada -----
         let icone = gtk::Image::builder().icon_name("io.github.mag82linux").pixel_size(96).build();
         let titulo = gtk::Label::builder()
             .label(format!("Versão {}", versao.numero))
@@ -612,7 +601,6 @@ impl Ui {
             .build();
         corpo.append(&cabecalho);
 
-        // ----- novidades: uma linha por item das notas da versão -----
         let itens = novidades(&versao.notas);
         if !itens.is_empty() {
             let grupo = adw::PreferencesGroup::builder().title("Novidades").build();
@@ -634,7 +622,6 @@ impl Ui {
             }
         }
 
-        // ----- como a atualização acontece nesta instalação -----
         let nota = gtk::Box::builder().spacing(10).halign(gtk::Align::Center).build();
         nota.append(&gtk::Image::builder().icon_name(icone_como).css_classes(["dim-label"]).build());
         nota.append(
@@ -642,7 +629,7 @@ impl Ui {
         );
         corpo.append(&nota);
 
-        // ----- ações: a principal à direita, a de recusar a versão separada à esquerda -----
+        // a ação principal à direita, a de recusar a versão separada à esquerda
         let pular = gtk::Button::builder().label("Pular esta versão").css_classes(["flat"]).build();
         let depois = gtk::Button::builder().label("Agora não").build();
         let principal = gtk::Button::builder()
