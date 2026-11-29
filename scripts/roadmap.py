@@ -14,7 +14,7 @@ import sys
 
 TIPOS = [("bug", "Defeitos"), ("enhancement", "Melhorias"), ("task", "Tarefas internas")]
 AREAS = {"keys": "teclas", "lighting": "iluminação", "macros": "macros", "profiles": "perfis e cópia", "device": "dispositivo", "install": "instalação", "cli": "linha de comando"}
-FORA = {"versão", "roadmap"}
+FORA = {"release", "roadmap"}
 TITULO = "Roadmap: o que vem em cada versão"
 
 
