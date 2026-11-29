@@ -21,7 +21,7 @@ COMPROVANTE DE VERIFICAÇÃO
      a mesma clareza, o que NÃO testou. -->
 
 - [ ] A mudança de comportamento tem teste novo (ou não muda comportamento)
-- [ ] Há uma nota em `novidades/` (ou a mudança não mexe no programa)
+- [ ] Acrescentei um tópico ao `CHANGELOG.md`, em "Próxima versão" (ou a mudança não mexe no programa)
 - [ ] Atualizei o README e o TODO, se a mudança os afeta
 
 ## Uso de IA

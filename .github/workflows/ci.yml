@@ -165,9 +165,8 @@ jobs:
           cd fonte
           no_projeto="$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"
           [ "$versao" = "$no_projeto" ] || { echo "::error::A tag é $versao e o Cargo.toml diz $no_projeto"; exit 1; }
-          grep -q "^## \[$versao\]" CHANGELOG.md || { echo "::error::O CHANGELOG.md não tem a versão $versao"; exit 1; }
-          if ls novidades/*.md > /dev/null 2>&1; then echo "::error::Há notas em novidades/ que não entraram no CHANGELOG.md"; exit 1; fi
-          awk -v v="$versao" '$0 ~ "^## \\[" v "\\]" {dentro=1; next} /^## \[/ {dentro=0} dentro' CHANGELOG.md > ../novidades.md
+          grep -q "^## $versao " CHANGELOG.md || { echo "::error::O CHANGELOG.md não tem a versão $versao"; exit 1; }
+          awk -v v="$versao" 'index($0, "## " v " ") == 1 {dentro=1; next} /^## / {dentro=0} dentro' CHANGELOG.md > ../novidades.md
           [ -s ../novidades.md ] || { echo "::error::A versão $versao está sem novidades no CHANGELOG.md"; exit 1; }
           cat ../novidades.md
       - name: Criar a versão com os pacotes

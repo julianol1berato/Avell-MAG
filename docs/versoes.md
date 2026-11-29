@@ -49,7 +49,7 @@ aberta pelo modelo "Publicar uma versão", e é marcada item a item:
 Só o mantenedor publica.
 
 ```sh
-scripts/preparar-versao.sh 0.2.0     # junta novidades/ no CHANGELOG.md e troca o número
+scripts/preparar-versao.sh 0.2.0     # dá número e data à "Próxima versão" do CHANGELOG.md
 scripts/verificar.sh --teclado       # tudo de novo, agora com o número novo
 ```
 
@@ -63,17 +63,20 @@ git tag v0.2.0 && git push origin v0.2.0
 A esteira confere que a tag bate com o número nos arquivos e com o `CHANGELOG.md`, gera os
 pacotes, testa a instalação e publica a versão com as novidades tiradas do `CHANGELOG.md`.
 
-## Notas de novidade
+## O CHANGELOG.md
 
-Todo pull request que mexe no programa traz uma nota em `novidades/`, num arquivo próprio
-(`novidades/nome-curto.md`), com uma linha:
+O [CHANGELOG.md](../CHANGELOG.md) é um arquivo só, com uma seção por versão: o número, a data e
+os tópicos em lista. O que já entrou em `main` e ainda não foi publicado fica no topo, em
+"Próxima versão".
+
+Todo pull request que mexe no programa acrescenta ali o seu tópico, uma linha começando por hífen:
 
 ```
-novo: o que o usuário passa a poder fazer
-mudou: o que funciona diferente de antes
-corrigido: o defeito que deixou de existir
-interno: mudança que quem usa não percebe (testes, esteira, limpeza)
+## Próxima versão
+
+- Cópia da configuração: o perfil inteiro pode ser salvo num arquivo e trazido de volta.
+- Com a luz desligada, gravar uma cor fixa apagava as outras.
 ```
 
-Um arquivo por mudança evita conflito entre pull requests abertos ao mesmo tempo. A nota é escrita
-para quem usa o teclado: diz o que mudou na vida dele, não o que mudou no código.
+O tópico é escrito para quem usa o teclado: diz o que mudou na vida dele, não o que mudou no
+código. Ao preparar a versão, a seção ganha o número e a data.
