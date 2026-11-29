@@ -25,6 +25,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
+      # o roteiro vem da main (é o que este fluxo baixa), nunca do pull request
+      - uses: actions/checkout@v4
       - name: Conferir e comentar
         env:
           GH_TOKEN: ${{ github.token }}
@@ -36,7 +38,9 @@ jobs:
           descricao="$(gh api "repos/$R/pulls/$NUMERO" --jq '.body // ""')"
           arquivos="$(gh api --paginate "repos/$R/pulls/$NUMERO/files" --jq '.[].filename')"
 
-          if ! printf '%s' "$descricao" | grep -q "COMPROVANTE DE VERIFICAÇÃO"; then
+          if ! printf '%s\n' "$arquivos" | scripts/mexe-no-programa.sh > /dev/null; then
+            comprovante="✅ **Comprovante de teste local:** dispensado, porque a mudança não mexe no programa nem no que o testa. Os testes e os pacotes da esteira também são pulados."
+          elif ! printf '%s' "$descricao" | grep -q "COMPROVANTE DE VERIFICAÇÃO"; then
             comprovante="❌ **Comprovante de teste local:** a descrição não traz o comprovante. Rode \`scripts/verificar.sh\` no seu computador, depois do último commit, e cole o resultado na descrição."
           elif ! printf '%s' "$descricao" | grep -q -F "código: $arvore"; then
             comprovante="❌ **Comprovante de teste local:** o comprovante na descrição é de outro código. Depois do último commit (\`${commit:0:7}\`), rode \`scripts/verificar.sh\` de novo e troque o comprovante."
@@ -55,7 +59,7 @@ jobs:
           if printf '%s\n%s' "$comprovante" "$nota" | grep -q "❌"; then
             situacao="**Ainda não está pronto para revisão.** Resolva os itens marcados com ❌; este comentário se atualiza sozinho."
           else
-            situacao="**Pronto para revisão**, quando o restante da esteira (testes e pacotes) terminar verde."
+            situacao="**Pronto para revisão**, quando o restante da esteira terminar verde."
           fi
 
           marca="<!-- mag82-conferencia-do-pull-request -->"

@@ -30,6 +30,12 @@ jobs:
         run: |
           # a descrição é lida agora, e não a que veio com o evento: refazer esta etapa depois de
           # corrigir a descrição vale
+          # mudança que não mexe no programa nem no que o testa não tem o que comprovar
+          arquivos="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$NUMERO/files" --jq '.[].filename')"
+          if ! printf '%s\n' "$arquivos" | scripts/mexe-no-programa.sh > /dev/null; then
+            echo "a mudança não mexe no programa: comprovante dispensado"
+            exit 0
+          fi
           DESCRICAO="$(gh pr view "$NUMERO" --repo "$GITHUB_REPOSITORY" --json body --jq .body)"
           arvore="$(git rev-parse 'HEAD^{tree}')"
           echo "código enviado: $arvore"

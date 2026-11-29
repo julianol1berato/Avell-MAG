@@ -87,11 +87,15 @@ cargo clippy --release --all-targets --locked -- -D warnings
 scripts/teste-interface.sh
 ```
 
+Se a mudança não mexe no programa nem no que o testa (só documentação, formulários, o
+`CHANGELOG.md`), o comando avisa e termina: nesse caso não há comprovante, e a esteira pula os
+testes. Não use isso para escapar: o que conta está em `scripts/mexe-no-programa.sh`.
+
 Não diga que algo funciona sem ter rodado. Diga com a mesma clareza o que você **não** testou.
 
 ## Pull requests
 
-- O comprovante de `scripts/verificar.sh` vai na descrição. A esteira confere que ele é do mesmo
+- O comprovante de `scripts/verificar.sh` vai na descrição, quando a mudança mexe no programa. A esteira confere que ele é do mesmo
   código que foi enviado: commit novo, comprovante novo.
 - Mudança que mexe no programa acrescenta um tópico em "Próxima versão" no
   [CHANGELOG.md](CHANGELOG.md), uma linha com hífen, escrita para quem usa.

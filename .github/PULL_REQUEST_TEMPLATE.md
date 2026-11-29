@@ -9,7 +9,9 @@
 
 ## Comprovante de teste
 
-<!-- Depois do último commit, rode scripts/verificar.sh e cole aqui o comprovante inteiro. A esteira confere que ele é do mesmo código que você enviou:
+<!-- Se a mudança não mexe no programa (só documentação, formulários, CHANGELOG), apague esta
+     seção: o scripts/verificar.sh avisa quando é o caso.
+     Depois do último commit, rode scripts/verificar.sh e cole aqui o comprovante inteiro. A esteira confere que ele é do mesmo código que você enviou:
      se fizer outro commit, rode de novo e troque o comprovante. -->
 
 ```
