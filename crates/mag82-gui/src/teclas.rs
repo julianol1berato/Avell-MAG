@@ -50,6 +50,24 @@ const CAMPOS: [(Campo, f64); 6] = [
 /// Campos que só valem com o Rapid Trigger ligado.
 const CAMPOS_RT: [Campo; 3] = [Campo::RtInicio, Campo::RtPress, Campo::RtSolta];
 
+/// Um ajuste de atuação como foi aplicado: só o que o usuário mexeu.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Ajuste {
+    pub rt: Option<bool>,
+    pub valores: Vec<(Campo, u16)>,
+}
+
+impl Ajuste {
+    /// "Ponto de atuação 1,70 mm, Rapid Trigger ligado".
+    pub fn descricao(&self) -> String {
+        let mut partes: Vec<String> = self.valores.iter().map(|(campo, v)| format!("{} {} mm", campo.titulo(), mm(*v))).collect();
+        if let Some(rt) = self.rt {
+            partes.push(format!("Rapid Trigger {}", if rt { "ligado" } else { "desligado" }));
+        }
+        partes.join(", ")
+    }
+}
+
 /// Põe uma função na lista e na linha "Junto com". Uma combinação montada pelo usuário
 /// (Ctrl + C) aparece como a tecla na lista e os modificadores marcados; as que têm nome próprio
 /// no catálogo (Super + D) aparecem pelo nome. Devolve falso se a lista não tem a função.
@@ -269,6 +287,10 @@ pub struct Teclas {
     /// O mesmo para a chave do Rapid Trigger.
     rt_tocado: Cell<bool>,
     ap_atu: gtk::Button,
+    pub repetir_atu: gtk::Button,
+    /// O último ajuste de atuação aplicado (a chave do Rapid Trigger, se mexida, e os campos),
+    /// para repetir em outras teclas sem digitar de novo.
+    ultimo_ajuste: RefCell<Option<Ajuste>>,
     predef_btns: Vec<gtk::Button>,
 
     g_cor: adw::PreferencesGroup,
@@ -394,7 +416,13 @@ impl Teclas {
             .description("Distâncias em milímetros de curso da tecla. Só os campos que você editar são gravados.")
             .build();
         let ap_atu = botao("Aplicar atuação", true);
-        g_atu.set_header_suffix(Some(&ap_atu));
+        let repetir_atu = botao("Repetir o último ajuste", false);
+        repetir_atu.add_css_class("flat");
+        repetir_atu.set_visible(false);
+        let do_grupo = gtk::Box::builder().spacing(8).build();
+        do_grupo.append(&repetir_atu);
+        do_grupo.append(&ap_atu);
+        g_atu.set_header_suffix(Some(&do_grupo));
         let linha_predef = gtk::Box::builder().spacing(8).homogeneous(true).build();
         linha_predef.set_tooltip_text(Some("Predefinições: preenchem os campos; nada é gravado até aplicar"));
         let predef_btns: Vec<gtk::Button> = PREDEFS
@@ -592,6 +620,8 @@ impl Teclas {
             tocados: RefCell::new(Vec::new()),
             rt_tocado: Cell::new(false),
             ap_atu,
+            repetir_atu,
+            ultimo_ajuste: RefCell::new(None),
             predef_btns,
             g_cor,
             cor_btn,
@@ -636,6 +666,7 @@ pub fn ligar(ui: &Rc<Ui>) {
     clique!(t.todas, |u: &Rc<Ui>| u.marcar(true));
     clique!(t.nenhuma, |u: &Rc<Ui>| u.marcar(false));
     clique!(t.ap_atu, |u: &Rc<Ui>| u.aplicar_atuacao());
+    clique!(t.repetir_atu, |u: &Rc<Ui>| u.repetir_atuacao());
     clique!(t.ap_cor, |u: &Rc<Ui>| u.aplicar_cor(false));
     clique!(t.tira_cor, |u: &Rc<Ui>| u.aplicar_cor(true));
     clique!(t.ap_fun, |u: &Rc<Ui>| u.aplicar_funcao(false));
@@ -1031,6 +1062,7 @@ impl Ui {
         });
         t.nenhuma.set_sensitive(!sel.is_empty());
         t.g_atu.set_sensitive(!sel.is_empty());
+        self.mostrar_repetir();
         t.g_cor.set_sensitive(!sel.is_empty());
         t.g_fun.set_sensitive(sel.len() == 1);
         // a própria tecla Fn não tem atalho: é ela que ativa a camada
@@ -1185,14 +1217,17 @@ impl Ui {
     /// fica como está.
     pub fn aplicar_atuacao(self: &Rc<Self>) {
         let t = &self.tec;
-        let sel = self.selecionadas();
         let tocados = t.tocados.borrow().clone();
         let rt = t.rt_tocado.get().then(|| t.rt.is_active());
-        if sel.is_empty() {
+        if self.selecionadas().is_empty() {
             return;
         }
         if tocados.is_empty() && rt.is_none() {
-            self.avisar("Nada foi alterado na atuação");
+            self.avisar(if t.ultimo_ajuste.borrow().is_some() {
+                "Nenhum campo foi alterado. Mude um valor, ou use Repetir o último ajuste"
+            } else {
+                "Nenhum campo foi alterado: mude um valor antes de aplicar"
+            });
             return;
         }
         let valores: Vec<(Campo, u16)> = t
@@ -1201,6 +1236,33 @@ impl Ui {
             .filter(|(c, _)| tocados.contains(c))
             .map(|(c, linha)| (*c, (linha.value() * 1000.0).round() as u16))
             .collect();
+        self.aplicar_ajuste(Ajuste { rt, valores });
+    }
+
+    /// Aplica às teclas selecionadas o último ajuste que foi gravado em outras.
+    pub fn repetir_atuacao(self: &Rc<Self>) {
+        let ultimo = self.tec.ultimo_ajuste.borrow().clone();
+        if let Some(ajuste) = ultimo {
+            self.aplicar_ajuste(ajuste);
+        }
+    }
+
+    /// O botão de repetir só aparece quando há um ajuste para repetir, e diz qual é.
+    fn mostrar_repetir(&self) {
+        let t = &self.tec;
+        let ultimo = t.ultimo_ajuste.borrow();
+        t.repetir_atu.set_visible(ultimo.is_some());
+        if let Some(ajuste) = ultimo.as_ref() {
+            t.repetir_atu.set_tooltip_text(Some(&format!("Aplica às teclas selecionadas: {}", ajuste.descricao())));
+        }
+    }
+
+    fn aplicar_ajuste(self: &Rc<Self>, ajuste: Ajuste) {
+        let sel = self.selecionadas();
+        if sel.is_empty() {
+            return;
+        }
+        let Ajuste { rt, valores } = ajuste.clone();
         // monta e confere todas antes de gravar: um valor inválido não deixa o lote pela metade
         let montadas: Result<Vec<(Pos, Atuacao)>, String> = {
             let dados = self.d.borrow();
@@ -1253,6 +1315,7 @@ impl Ui {
                 match erro {
                     None => {
                         ui.esquecer_edicoes();
+                        *ui.tec.ultimo_ajuste.borrow_mut() = Some(ajuste);
                         ui.avisar(&format!("Atuação aplicada a {total} tecla(s)"));
                     }
                     Some(e) => ui.avisar_erro(&format!("{e}: só {gravadas} de {total} teclas foram alteradas")),

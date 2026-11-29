@@ -29,6 +29,7 @@ grep -v -e WARNING -e '^$' "$saida/saida.txt" || true
 confere() { grep -q -F -- "$1" "$saida/saida.txt" || falhou "esperava no resultado: $1"; }
 confere "atuação W: rt=true ponto=1500"
 confere "lote: ponto W=1200 A=1200  rt_press W=500 A=300"
+confere "repetir o ajuste: a tela mostra o valor da tecla=true aplicar sem editar não muda=true botão oferece=true depois de repetir=1200"
 confere "zonas recusadas: topo W=200 A=200"
 confere "curso ao vivo: tecla afundada vista=Some((2, 2))"
 confere "curso ao vivo, legenda: zonas mortas em mm=true trecho=true"

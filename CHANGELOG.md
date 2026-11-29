@@ -5,6 +5,7 @@ publicado fica em "Próxima versão". Como as versões são decididas: [docs/ver
 
 ## Próxima versão
 
+- Atuação: o botão "Repetir o último ajuste" aplica em outras teclas o valor que você acabou de gravar, sem digitar de novo.
 ## 0.2.0 - 2026-11-29
 
 - Cópia da configuração: o perfil inteiro pode ser salvo num arquivo e trazido de volta, com conferência do que muda antes de gravar e opção de desfazer (Dispositivo → Cópia da configuração, ou `mag82 exportar` e `mag82 importar`).
