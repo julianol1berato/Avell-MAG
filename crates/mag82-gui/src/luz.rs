@@ -229,7 +229,7 @@ impl PainelLuz {
             .title("Cores fixas da lateral")
             .description(
                 "Os LEDs ficam nas duas laterais do teclado, como aqui. Clique neles e aplique uma cor: \
-                 eles ficam nessa cor, por cima do efeito",
+                 eles ficam nessa cor, por cima do efeito, em todos os perfis",
             )
             .build();
         let coluna = || gtk::Box::builder().orientation(gtk::Orientation::Vertical).homogeneous(true).spacing(2).build();

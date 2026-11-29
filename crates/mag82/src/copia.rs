@@ -1,6 +1,9 @@
 //! Cópia da configuração do perfil ativo num arquivo de texto: exportar, comparar e importar.
 //!
-//! O arquivo é dividido em seções (atuação, funções, teclas avançadas, macros e luzes). Ao
+//! Quase tudo o que o arquivo leva é do perfil. As cores fixas são a exceção: o teclado guarda
+//! um conjunto só, que vale em todos os perfis, e importar num perfil muda as cores de todos.
+//!
+//! O arquivo é dividido em seções (atuação, funções, teclas avançadas, macros, luzes e cores fixas). Ao
 //! importar, cada seção presente passa a valer por inteiro e uma seção ausente deixa aquela
 //! parte do teclado como está. Só o que for diferente é gravado, e no fim o teclado é lido de
 //! novo para conferir que ficou igual ao arquivo.
@@ -63,13 +66,11 @@ pub enum AvancadaCopia {
     Outra(u8),
 }
 
-/// Luz de uma área: o efeito, as cores 1 a 7 da paleta e as cores fixas. `K` é a posição da
-/// tecla, na luz das teclas, ou o número do LED a partir de 0, na lateral.
+/// Luz de uma área, que é de cada perfil: o efeito e as cores 1 a 7 da paleta.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LuzCopia<K: Ord> {
+pub struct LuzCopia {
     pub luz: Luz,
     pub paleta: [Rgb; 7],
-    pub fixas: BTreeMap<K, Rgb>,
 }
 
 /// A configuração de um perfil. Cada seção é opcional (ver a documentação do módulo).
@@ -85,8 +86,12 @@ pub struct Copia {
     pub avancadas: Option<BTreeMap<Pos, AvancadaCopia>>,
     /// Macros gravadas, pelo índice a partir de 0; as vagas vazias ficam de fora.
     pub macros: Option<BTreeMap<u8, Macro>>,
-    pub luz_teclas: Option<LuzCopia<Pos>>,
-    pub luz_lateral: Option<LuzCopia<usize>>,
+    pub luz_teclas: Option<LuzCopia>,
+    pub luz_lateral: Option<LuzCopia>,
+    /// Cores fixas das teclas. Não são do perfil: o teclado guarda um conjunto só.
+    pub cores_teclas: Option<BTreeMap<Pos, Rgb>>,
+    /// Cores fixas da lateral, pelo número do LED a partir de 0. Também valem em todos os perfis.
+    pub cores_lateral: Option<BTreeMap<usize, Rgb>>,
 }
 
 /// O que uma importação muda (ou mudou) no teclado.
@@ -127,16 +132,16 @@ impl Resumo {
             f.push("luz das teclas (efeito, brilho ou paleta)".into());
         }
         if self.cores_teclas > 0 {
-            f.push(format!("cor fixa de {}", teclas(self.cores_teclas)));
+            f.push(format!("cor fixa de {}, que vale em todos os perfis", teclas(self.cores_teclas)));
         }
         if self.luz_lateral {
             f.push("luz lateral (efeito, brilho ou paleta)".into());
         }
         if self.cores_lateral > 0 {
             f.push(if self.cores_lateral == 1 {
-                "cor fixa de 1 LED da lateral".into()
+                "cor fixa de 1 LED da lateral, que vale em todos os perfis".into()
             } else {
-                format!("cor fixa de {} LEDs da lateral", self.cores_lateral)
+                format!("cor fixa de {} LEDs da lateral, que vale em todos os perfis", self.cores_lateral)
             });
         }
         f
@@ -242,16 +247,13 @@ impl Estado {
                 .macros
                 .as_ref()
                 .map(|ms| ms.iter().enumerate().filter(|(_, m)| m.valida).map(|(i, m)| (i as u8, m.clone())).collect()),
-            luz_teclas: Some(LuzCopia {
-                luz: self.teclas.luz,
-                paleta: paleta(&self.teclas.paleta),
-                fixas: self.nomes.keys().filter_map(|p| self.teclas.grade.fixa(*p).map(|c| (*p, c))).collect(),
-            }),
-            luz_lateral: self.lateral.as_ref().map(|l| LuzCopia {
-                luz: l.luz,
-                paleta: paleta(&l.paleta),
-                fixas: (0..l.grade.leds()).filter_map(|i| l.grade.fixa_do_led(i).map(|c| (i, c))).collect(),
-            }),
+            luz_teclas: Some(LuzCopia { luz: self.teclas.luz, paleta: paleta(&self.teclas.paleta) }),
+            luz_lateral: self.lateral.as_ref().map(|l| LuzCopia { luz: l.luz, paleta: paleta(&l.paleta) }),
+            cores_teclas: Some(self.nomes.keys().filter_map(|p| self.teclas.grade.fixa(*p).map(|c| (*p, c))).collect()),
+            cores_lateral: self
+                .lateral
+                .as_ref()
+                .map(|l| (0..l.grade.leds()).filter_map(|i| l.grade.fixa_do_led(i).map(|c| (i, c))).collect()),
         }
     }
 }
@@ -557,24 +559,34 @@ impl Copia {
             }
         }
 
-        // luzes
+        // luzes de cada perfil
         if let Some(copia) = &self.luz_teclas {
-            for pos in copia.fixas.keys() {
-                existe(pos, "luz das teclas")?;
-            }
-            let teclas: Vec<Pos> = e.nomes.keys().copied().collect();
-            plano.teclas = plano_de_luz("luz das teclas", copia, &e.teclas, &teclas, |g, p| g.fixa(*p), |g, p, c| g.definir(*p, c))?;
+            plano_de_luz("luz das teclas", copia, &e.teclas, &mut plano.teclas)?;
         }
         if let Some(copia) = &self.luz_lateral {
             let Some(lida) = &e.lateral else {
                 return invalido("luz lateral: este teclado não tem luz lateral");
             };
-            let leds: Vec<usize> = (0..lida.grade.leds()).collect();
-            if let Some(led) = copia.fixas.keys().find(|l| **l >= leds.len()) {
-                return invalido(format!("luz lateral: este teclado tem {} LEDs, e o arquivo cita o {}", leds.len(), led + 1));
+            plano_de_luz("luz lateral", copia, lida, &mut plano.lateral)?;
+        }
+
+        // cores fixas, que são do teclado inteiro: a posição que o arquivo não cita volta ao efeito
+        if let Some(cores) = &self.cores_teclas {
+            for pos in cores.keys() {
+                existe(pos, "cores fixas das teclas")?;
             }
-            plano.lateral =
-                plano_de_luz("luz lateral", copia, lida, &leds, |g, l| g.fixa_do_led(*l), |g, l, c| g.definir_led(*l, c))?;
+            let teclas: Vec<Pos> = e.nomes.keys().copied().collect();
+            plano_de_cores(cores, &e.teclas, &teclas, |g, p| g.fixa(*p), |g, p, c| g.definir(*p, c), &mut plano.teclas);
+        }
+        if let Some(cores) = &self.cores_lateral {
+            let Some(lida) = &e.lateral else {
+                return invalido("cores fixas da lateral: este teclado não tem luz lateral");
+            };
+            let leds: Vec<usize> = (0..lida.grade.leds()).collect();
+            if let Some(led) = cores.keys().find(|l| **l >= leds.len()) {
+                return invalido(format!("cores fixas da lateral: este teclado tem {} LEDs, e o arquivo cita o {}", leds.len(), led + 1));
+            }
+            plano_de_cores(cores, lida, &leds, |g, l| g.fixa_do_led(*l), |g, l, c| g.definir_led(*l, c), &mut plano.lateral);
         }
         Ok(plano)
     }
@@ -645,14 +657,7 @@ impl Copia {
     }
 }
 
-fn plano_de_luz<K: Ord + Copy>(
-    onde: &str,
-    copia: &LuzCopia<K>,
-    lida: &LuzLida,
-    posicoes: &[K],
-    fixa: impl Fn(&Grade, &K) -> Option<Rgb>,
-    definir: impl Fn(&mut Grade, &K, Option<Rgb>),
-) -> Resultado<PlanoDeLuz> {
+fn plano_de_luz(onde: &str, copia: &LuzCopia, lida: &LuzLida, plano: &mut PlanoDeLuz) -> Resultado<()> {
     let l = &copia.luz;
     if l.modo >= lida.area.efeitos {
         return invalido(format!("{onde}: o efeito vai de 0 a {}", lida.area.efeitos.saturating_sub(1)));
@@ -663,7 +668,6 @@ fn plano_de_luz<K: Ord + Copy>(
     if l.cor > 7 {
         return invalido(format!("{onde}: a cor do efeito vai de 0 a 7"));
     }
-    let mut plano = PlanoDeLuz::default();
     if *l != lida.luz {
         plano.luz = Some(*l);
     }
@@ -674,9 +678,20 @@ fn plano_de_luz<K: Ord + Copy>(
         }
         plano.paleta = Some(paleta);
     }
+    Ok(())
+}
+
+fn plano_de_cores<K: Ord + Copy>(
+    cores: &BTreeMap<K, Rgb>,
+    lida: &LuzLida,
+    posicoes: &[K],
+    fixa: impl Fn(&Grade, &K) -> Option<Rgb>,
+    definir: impl Fn(&mut Grade, &K, Option<Rgb>),
+    plano: &mut PlanoDeLuz,
+) {
     let mut grade = lida.grade.clone();
     for pos in posicoes {
-        let alvo = copia.fixas.get(pos).copied();
+        let alvo = cores.get(pos).copied();
         if fixa(&grade, pos) != alvo {
             definir(&mut grade, pos, alvo);
             plano.cores += 1;
@@ -685,7 +700,6 @@ fn plano_de_luz<K: Ord + Copy>(
     if plano.cores > 0 {
         plano.grade = Some(grade);
     }
-    Ok(plano)
 }
 
 // ---------- texto ----------
@@ -803,7 +817,8 @@ impl Copia {
                 let _ = writeln!(s, "{} {} {} {}", indice + 1, MODOS_DE_MACRO[m.modo.byte() as usize], m.repeticoes, m.em_texto());
             }
         }
-        let mut luz = |titulo: &str, l: &Luz, paleta: &[Rgb; 7], fixas: Vec<(String, Rgb, String)>, alvo: &str| {
+        for (titulo, luz) in [("luz-teclas", &self.luz_teclas), ("luz-lateral", &self.luz_lateral)] {
+            let Some(LuzCopia { luz: l, paleta }) = luz else { continue };
             let _ = writeln!(s, "\n[{titulo}]");
             let _ = writeln!(s, "ligada {}", sim(l.ligada));
             let _ = writeln!(s, "efeito {}", l.modo);
@@ -813,20 +828,20 @@ impl Copia {
             let _ = writeln!(s, "cor {}", l.cor);
             let cores: Vec<String> = paleta.iter().map(|c| c.hex()[1..].to_string()).collect();
             let _ = writeln!(s, "paleta {}", cores.join(" "));
-            if !fixas.is_empty() {
-                let _ = writeln!(s, "# cores fixas: {alvo} e cor");
-            }
-            for (onde, cor, nota) in fixas {
-                let _ = writeln!(s, "fixa {onde:<5} {}{nota}", &cor.hex()[1..]);
-            }
-        };
-        if let Some(l) = &self.luz_teclas {
-            let fixas = l.fixas.iter().map(|(p, c)| (posicao(*p), *c, de(p))).collect();
-            luz("luz-teclas", &l.luz, &l.paleta, fixas, "tecla");
         }
-        if let Some(l) = &self.luz_lateral {
-            let fixas = l.fixas.iter().map(|(led, c)| ((led + 1).to_string(), *c, String::new())).collect();
-            luz("luz-lateral", &l.luz, &l.paleta, fixas, "número do LED");
+        if let Some(cores) = &self.cores_teclas {
+            let _ = writeln!(s, "\n[cores-teclas]");
+            let _ = writeln!(s, "# Cores fixas das teclas: tecla e cor. Valem em todos os perfis, não só neste.");
+            for (pos, cor) in cores {
+                let _ = writeln!(s, "{:<5} {}{}", posicao(*pos), &cor.hex()[1..], de(pos));
+            }
+        }
+        if let Some(cores) = &self.cores_lateral {
+            let _ = writeln!(s, "\n[cores-lateral]");
+            let _ = writeln!(s, "# Cores fixas da lateral: número do LED e cor. Valem em todos os perfis, não só neste.");
+            for (led, cor) in cores {
+                let _ = writeln!(s, "{:<5} {}", led + 1, &cor.hex()[1..]);
+            }
         }
         s
     }
@@ -863,6 +878,8 @@ impl Copia {
                     "avancadas" => copia.avancadas.replace(BTreeMap::new()).is_some(),
                     "macros" => copia.macros.replace(BTreeMap::new()).is_some(),
                     "luz-teclas" | "luz-lateral" => luzes.insert(secao.clone(), LuzEmLeitura::default()).is_some(),
+                    "cores-teclas" => copia.cores_teclas.replace(BTreeMap::new()).is_some(),
+                    "cores-lateral" => copia.cores_lateral.replace(BTreeMap::new()).is_some(),
                     _ => return Err(erro(format!("seção desconhecida: [{nome}]"))),
                 };
                 if repetida {
@@ -878,7 +895,17 @@ impl Copia {
                     itens.into_iter().any(|(pos, a)| mapa.insert(pos, a).is_some())
                 }),
                 "macros" => ler_macro(&partes).map(|(i, m)| copia.macros.as_mut().unwrap().insert(i, m).is_some()),
-                "luz-teclas" | "luz-lateral" => luzes.get_mut(&secao).unwrap().ler(&partes, secao == "luz-lateral"),
+                "luz-teclas" | "luz-lateral" => luzes.get_mut(&secao).unwrap().ler(&partes),
+                "cores-teclas" => quantidade(&partes, 2, "TECLA COR")
+                    .and_then(|()| Ok((ler_pos(partes[0])?, ler_cor(partes[1])?)))
+                    .map(|(pos, cor)| copia.cores_teclas.as_mut().unwrap().insert(pos, cor).is_some()),
+                "cores-lateral" => quantidade(&partes, 2, "NUMERO-DO-LED COR").and_then(|()| {
+                    let led: usize = ler_numero(partes[0])?;
+                    if led == 0 {
+                        return Err("os LEDs são numerados a partir de 1".to_string());
+                    }
+                    Ok(copia.cores_lateral.as_mut().unwrap().insert(led - 1, ler_cor(partes[1])?).is_some())
+                }),
                 _ => Err("o arquivo precisa começar por uma seção, como [atuacao]".to_string()),
             };
             match resultado {
@@ -892,11 +919,11 @@ impl Copia {
         }
         if let Some(l) = luzes.remove("luz-teclas") {
             let (luz, paleta) = l.fechar("luz-teclas")?;
-            copia.luz_teclas = Some(LuzCopia { luz, paleta, fixas: l.teclas });
+            copia.luz_teclas = Some(LuzCopia { luz, paleta });
         }
         if let Some(l) = luzes.remove("luz-lateral") {
             let (luz, paleta) = l.fechar("luz-lateral")?;
-            copia.luz_lateral = Some(LuzCopia { luz, paleta, fixas: l.leds });
+            copia.luz_lateral = Some(LuzCopia { luz, paleta });
         }
         Ok(copia)
     }
@@ -1077,27 +1104,12 @@ struct LuzEmLeitura {
     invertida: Option<bool>,
     cor: Option<u8>,
     paleta: Option<[Rgb; 7]>,
-    teclas: BTreeMap<Pos, Rgb>,
-    leds: BTreeMap<usize, Rgb>,
 }
 
 impl LuzEmLeitura {
     /// Devolve verdadeiro se o item já tinha aparecido.
-    fn ler(&mut self, partes: &[&str], lateral: bool) -> Lido<bool> {
+    fn ler(&mut self, partes: &[&str]) -> Lido<bool> {
         let campo = partes[0].to_lowercase();
-        if campo == "fixa" {
-            quantidade(partes, 3, if lateral { "fixa NUMERO-DO-LED COR" } else { "fixa TECLA COR" })?;
-            let cor = ler_cor(partes[2])?;
-            return Ok(if lateral {
-                let led: usize = ler_numero(partes[1])?;
-                if led == 0 {
-                    return Err("os LEDs são numerados a partir de 1".into());
-                }
-                self.leds.insert(led - 1, cor).is_some()
-            } else {
-                self.teclas.insert(ler_pos(partes[1])?, cor).is_some()
-            });
-        }
         if campo == "paleta" {
             quantidade(partes, 8, "paleta e sete cores")?;
             let mut cores = [Rgb(0, 0, 0); 7];
@@ -1178,13 +1190,13 @@ mod testes {
             luz_teclas: Some(LuzCopia {
                 luz: Luz { ligada: true, modo: 3, brilho: 80, velocidade: 50, invertida: false, cor: 2 },
                 paleta: [Rgb(255, 0, 0); 7],
-                fixas: [((2, 1), Rgb(255, 136, 0))].into(),
             }),
             luz_lateral: Some(LuzCopia {
                 luz: Luz { ligada: false, modo: 0, brilho: 10, velocidade: 0, invertida: true, cor: 7 },
                 paleta: [Rgb(1, 2, 3); 7],
-                fixas: [(0, Rgb(0, 0, 255)), (29, Rgb(0, 255, 0))].into(),
             }),
+            cores_teclas: Some([((2, 1), Rgb(255, 136, 0))].into()),
+            cores_lateral: Some([(0, Rgb(0, 0, 255)), (29, Rgb(0, 255, 0))].into()),
         }
     }
 
@@ -1207,6 +1219,7 @@ mod testes {
         assert_eq!(lida.funcoes, Some([((0, (1, 14)), 0x2192)].into()));
         assert!(lida.atuacao.is_none() && lida.avancadas.is_none() && lida.macros.is_none());
         assert!(lida.luz_teclas.is_none() && lida.luz_lateral.is_none());
+        assert!(lida.cores_teclas.is_none() && lida.cores_lateral.is_none());
     }
 
     #[test]

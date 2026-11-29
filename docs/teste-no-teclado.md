@@ -66,9 +66,10 @@ distribuição. Abra um editor de texto para ver o que sai.
 
 ### Perfis e cópia
 
-- [ ] Trocar de perfil muda teclas e luzes; o nome novo de um perfil aparece no seletor.
+- [ ] Trocar de perfil muda as funções das teclas, o efeito e a paleta; as cores fixas continuam as mesmas, porque valem em todos os perfis. O nome novo de um perfil aparece no seletor.
 - [ ] Exportar, mudar alguma coisa, importar: o teclado volta ao que estava no arquivo.
-- [ ] Exportar, trocar de perfil, importar: o outro perfil fica igual ao primeiro.
+- [ ] Exportar, trocar de perfil, importar: o outro perfil fica com as teclas, as macros e as luzes do primeiro.
+- [ ] Com a luz desligada, gravar uma cor fixa não apaga as outras, e a cópia da configuração leva todas.
 - [ ] Troca automática: abrir o programa da regra leva ao perfil dele; fechar, volta.
 
 ### Dispositivo

@@ -37,9 +37,15 @@ pub struct Simulado {
 type DoPerfil = (HashMap<Vec<u8>, [u8; TAM]>, Vec<([u8; 6], Vec<u8>)>);
 
 /// Verdadeiro se a resposta a este pedido muda de um perfil para outro: funções das teclas,
-/// atuação, luzes e teclas avançadas. O resto (perfis, taxa, dados do aparelho) é do teclado.
+/// atuação, efeito e paleta das luzes e teclas avançadas. O resto é do teclado: perfis, taxa,
+/// dados do aparelho e as cores fixas, que valem em todos os perfis (conferido no MAG82: uma cor
+/// gravada no perfil 2 aparece no 1, e a paleta não).
 fn do_perfil(pedido: &[u8]) -> bool {
-    matches!(pedido.first(), Some(&grupo::LAYOUT | &grupo::PERFORMANCE | &grupo::LIGHTING | &grupo::TECLA_AVANCADA))
+    match *pedido {
+        [grupo::LIGHTING, 3, ..] => false,
+        [grupo::LAYOUT | grupo::PERFORMANCE | grupo::LIGHTING | grupo::TECLA_AVANCADA, ..] => true,
+        _ => false,
+    }
 }
 
 impl Default for Simulado {
@@ -323,9 +329,15 @@ mod testes {
         assert_eq!((funcao(&mut s), brilho(&mut s)), (funcao0, luz0.clone()));
         assert_eq!(s.responder(&[grupo::GLOBAL, 5, 1]).unwrap()[3], 3);
         s.responder(&[grupo::LAYOUT, 4, 0, 2, 2, 0x0f, 0]).unwrap();
+        // uma cor fixa gravada no perfil 2 vale no teclado inteiro
+        let mut cor = vec![grupo::LIGHTING, 4, 0, 0];
+        cor.extend_from_slice(&[0, 0, 255, 255]);
+        s.responder(&cor).unwrap();
+        let fixa = |s: &mut Simulado| s.responder(&[grupo::LIGHTING, 3, 0, 0]).unwrap()[4..8].to_vec();
         // de volta ao 1, está como foi deixado; e o 2 guarda o que recebeu
         s.responder(&[grupo::GLOBAL, 3, 2, 0]).unwrap();
         assert_eq!((funcao(&mut s), brilho(&mut s)), (0x0e, luz1));
+        assert_eq!(fixa(&mut s), [0, 0, 255, 255], "a cor fixa do perfil 2 aparece no 1");
         s.responder(&[grupo::GLOBAL, 3, 2, 1]).unwrap();
         assert_eq!(funcao(&mut s), 0x0f);
         // pedir o perfil que já está ativo não muda nada

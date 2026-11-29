@@ -496,7 +496,7 @@ impl Teclas {
         // ----- modo Cor -----
         let g_cor = adw::PreferencesGroup::builder()
             .title("Cor fixa")
-            .description("As teclas selecionadas ficam nesta cor, por cima do efeito de luz")
+            .description("As teclas selecionadas ficam nesta cor, por cima do efeito de luz, em todos os perfis")
             .build();
         let cor_btn = botao_cor();
         cor_btn.set_rgba(&para_rgba(Rgb(255, 0, 0)));
