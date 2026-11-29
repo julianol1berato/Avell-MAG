@@ -1,0 +1,52 @@
+name: Publicar uma versão
+description: Lista de conferência do mantenedor antes de criar a tag
+title: "Publicar a versão 0.X.0"
+labels: ["versão"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Os critérios estão em [docs/versoes.md](https://github.com/julianol1berato/Avell-MAG/blob/main/docs/versoes.md).
+        Ponha esta issue no marco da versão: a esteira comenta aqui o que consegue conferir sozinha
+        (marco, esteira da `main`, `CHANGELOG.md`, número nos arquivos e o andamento desta lista), e
+        refaz a conta quando a issue é editada ou quando alguém comenta `/conferir`.
+  - type: input
+    id: objetivo
+    attributes:
+      label: Objetivo da versão
+      description: O do marco, em uma frase, do ponto de vista de quem usa.
+    validations:
+      required: true
+  - type: checkboxes
+    id: criterios
+    attributes:
+      label: Critérios
+      options:
+        - label: O marco está fechado, com tudo concluído ou movido, com o motivo, para o marco seguinte
+        - label: A `main` está verde na esteira, no commit que vai receber a tag
+        - label: "`scripts/verificar.sh --teclado` passou (comprovante abaixo)"
+        - label: O roteiro manual de `docs/teste-no-teclado.md` foi cumprido
+        - label: O que a versão trouxe de novo foi conferido digitando (ou está dito abaixo o que não foi)
+        - label: O pacote instala por cima da versão anterior e abre, no Ubuntu e no Fedora
+        - label: "`scripts/preparar-versao.sh` rodou e o pull request dele entrou"
+        - label: Os tópicos no `CHANGELOG.md` estão escritos para quem usa
+  - type: input
+    id: ambiente
+    attributes:
+      label: Firmware do teclado e distribuição usados no teste
+      placeholder: firmware 0.0.2.0, Ubuntu 26.04, sessão X11
+  - type: textarea
+    id: comprovante
+    attributes:
+      label: Comprovante
+      description: O que `scripts/verificar.sh --teclado` emitiu.
+      render: text
+  - type: textarea
+    id: roteiro
+    attributes:
+      label: Roteiro manual
+      description: Copie os itens de `docs/teste-no-teclado.md` e marque conforme forem conferidos.
+  - type: textarea
+    id: nao-conferido
+    attributes:
+      label: O que não foi conferido, e por quê

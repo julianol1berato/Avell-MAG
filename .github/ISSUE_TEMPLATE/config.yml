@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Como contribuir
+    url: https://github.com/julianol1berato/Avell-MAG/blob/main/CONTRIBUTING.md
+    about: O caminho de uma contribuição, do fork ao merge, e o que a esteira confere.
