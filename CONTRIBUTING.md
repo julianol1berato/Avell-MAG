@@ -108,6 +108,12 @@ Um pull request só é olhado quando traz a prova de que foi testado. O que se e
 
    Ele usa o teclado simulado: não é preciso ter o teclado para pedir um merge.
 
+   **Se a mudança não mexe no programa** (só documentação, formulários, o `CHANGELOG.md`), não
+   há o que comprovar: o próprio comando avisa e termina, o pull request vai sem comprovante, e a
+   esteira pula os testes e os pacotes. O que conta como "mexer no programa" está em
+   [`scripts/mexe-no-programa.sh`](scripts/mexe-no-programa.sh): o código, os pacotes, os
+   roteiros de teste e a própria esteira.
+
    O comprovante traz a identificação do código testado. A esteira compara com o código enviado:
    se você fizer outro commit, o comprovante antigo deixa de valer e o pull request fica
    vermelho até você rodar de novo. Não é burocracia: é o que garante que ninguém pede merge do
@@ -176,7 +182,9 @@ Dois fluxos rodam em todo pull request.
 | **Comprovante de teste local** | A descrição traz o comprovante do `scripts/verificar.sh`, e ele é do mesmo código que foi enviado |
 | **Nota de novidade** | Mudança que mexe no programa acrescenta o seu tópico ao `CHANGELOG.md` |
 
-**[`ci.yml`](.github/workflows/ci.yml)** repete os testes numa máquina limpa e monta os pacotes:
+**[`ci.yml`](.github/workflows/ci.yml)** repete os testes numa máquina limpa e monta os pacotes.
+Num pull request que não mexe no programa, as três etapas abaixo são puladas; a conferência que a
+proteção da `main` exige é a última do fluxo, "Esteira completa", que passa quando nada falhou:
 
 | Etapa | Onde roda | O que confere |
 |---|---|---|

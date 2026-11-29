@@ -9,10 +9,45 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
+  # Um pull request que não mexe no programa nem no que o testa (documentação, formulários,
+  # CHANGELOG) não precisa compilar, testar e empacotar: os trabalhos pesados são pulados.
+  # Envio para a main, tag e execução manual rodam sempre tudo.
+  mudancas:
+    name: O que mudou
+    runs-on: ubuntu-24.04
+    outputs:
+      programa: ${{ steps.conta.outputs.programa }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: A mudança mexe no programa?
+        id: conta
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMERO: ${{ github.event.pull_request.number }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
+            echo "não é pull request: roda tudo"
+            echo "programa=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # sem a lista de arquivos, na dúvida, roda tudo
+          arquivos="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$NUMERO/files" --jq '.[].filename')" \
+            || { echo "programa=true" >> "$GITHUB_OUTPUT"; exit 0; }
+          if printf '%s\n' "$arquivos" | scripts/mexe-no-programa.sh; then
+            echo "mexe no programa (arquivos acima): roda tudo"
+            echo "programa=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "não mexe no programa: testes e pacotes são pulados"
+            echo "programa=false" >> "$GITHUB_OUTPUT"
+          fi
+
   testes:
     name: Testes (Ubuntu 24.04)
+    needs: mudancas
+    if: needs.mudancas.outputs.programa == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -139,6 +174,30 @@ jobs:
           useradd -m usuario
           cp scripts/teste-fumaca.sh /tmp/teste-fumaca.sh && chmod 755 /tmp/teste-fumaca.sh
           runuser -u usuario -- bash -c 'cd ~ && /tmp/teste-fumaca.sh'
+
+  # A conferência que a proteção da main exige. Passa quando nada falhou: trabalho pulado, por a
+  # mudança não mexer no programa, conta como aprovado.
+  esteira:
+    name: Esteira completa
+    if: always()
+    needs: [mudancas, testes, deb, rpm, rpm-instala]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Nada falhou?
+        env:
+          RESULTADOS: ${{ join(needs.*.result, ' ') }}
+          PROGRAMA: ${{ needs.mudancas.outputs.programa }}
+        run: |
+          echo "mexe no programa: $PROGRAMA | resultados: $RESULTADOS"
+          case " $RESULTADOS " in
+            *" failure "*|*" cancelled "*) echo "::error::Algum trabalho da esteira falhou ou foi cancelado"; exit 1 ;;
+          esac
+          # se a mudança mexe no programa, nada pode ter sido pulado
+          if [ "$PROGRAMA" != false ]; then
+            case " $RESULTADOS " in
+              *" skipped "*) echo "::error::A mudança mexe no programa e um trabalho foi pulado"; exit 1 ;;
+            esac
+          fi
 
   versao:
     name: Publicar a versão

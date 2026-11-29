@@ -7,18 +7,31 @@
 #   --teclado       roda também o autoteste no teclado de verdade: GRAVA nele e restaura no fim.
 #                   É para o mantenedor, antes de publicar uma versão.
 #   --sem-pacotes   pula a geração dos pacotes (.deb, .tar.gz e .rpm).
+#   --tudo          roda mesmo que a mudança não mexa no programa.
 set -euo pipefail
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$RAIZ"
-teclado=0 pacotes=1
+teclado=0 pacotes=1 tudo=0
 for opcao in "$@"; do
     case "$opcao" in
         --teclado) teclado=1 ;;
         --sem-pacotes) pacotes=0 ;;
+        --tudo) tudo=1 ;;
         *) echo "opção desconhecida: $opcao"; exit 2 ;;
     esac
 done
 falhou() { echo; echo "VERIFICAÇÃO FALHOU: $*"; exit 1; }
+
+# Mudança que não mexe no programa nem no que o testa (documentação, formulários, CHANGELOG)
+# não precisa de comprovante, e a esteira também pula os testes e os pacotes dela.
+if [ "$tudo" = 0 ] && [ "$teclado" = 0 ] && git rev-parse --verify -q origin/main > /dev/null; then
+    mudados="$({ git diff --name-only origin/main...HEAD; git status --porcelain | cut -c4-; } | sort -u)"
+    if [ -n "$mudados" ] && ! printf '%s\n' "$mudados" | scripts/mexe-no-programa.sh > /dev/null; then
+        echo "A mudança não mexe no programa nem no que o testa: o pull request não precisa de comprovante."
+        echo "Para rodar mesmo assim: scripts/verificar.sh --tudo"
+        exit 0
+    fi
+fi
 etapa() { echo; echo "== $* =="; }
 feito=()
 saida="dist/verificacao"
