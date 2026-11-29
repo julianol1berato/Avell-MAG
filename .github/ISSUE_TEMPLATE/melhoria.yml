@@ -1,0 +1,36 @@
+name: Melhoria
+description: Um recurso novo ou algo que poderia funcionar melhor
+title: "[Melhoria]: "
+labels: ["melhoria"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      description: A parte do programa a que isto se refere. Serve para a esteira classificar a issue.
+      options:
+        - Teclas (atuação, funções, pares, avançadas)
+        - Iluminação
+        - Macros
+        - Perfis e cópia da configuração
+        - Dispositivo (taxa, calibração)
+        - Instalação e atualização
+        - Linha de comando
+        - Outra
+    validations:
+      required: true
+  - type: textarea
+    id: necessidade
+    attributes:
+      label: O que você quer fazer com o teclado e hoje não consegue
+      description: Descreva a necessidade, não a solução.
+    validations:
+      required: true
+  - type: textarea
+    id: como
+    attributes:
+      label: Como você imagina que funcionaria
+  - type: textarea
+    id: hoje
+    attributes:
+      label: O que você faz hoje no lugar disso

@@ -1,0 +1,31 @@
+name: Tarefa interna
+description: Trabalho que quem usa não percebe (testes, esteira, limpeza, documentação)
+title: "[Tarefa]: "
+labels: ["tarefa"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      description: A parte do programa a que isto se refere. Serve para a esteira classificar a issue.
+      options:
+        - Teclas (atuação, funções, pares, avançadas)
+        - Iluminação
+        - Macros
+        - Perfis e cópia da configuração
+        - Dispositivo (taxa, calibração)
+        - Instalação e atualização
+        - Linha de comando
+        - Outra
+    validations:
+      required: true
+  - type: textarea
+    id: o-que
+    attributes:
+      label: O que precisa ser feito
+    validations:
+      required: true
+  - type: textarea
+    id: por-que
+    attributes:
+      label: Por quê

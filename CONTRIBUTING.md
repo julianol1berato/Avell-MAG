@@ -10,8 +10,10 @@ Mantenedor: Juliano Liberato ([9level.com.br](https://9level.com.br) ·
 
 - **Problema ou ideia:** abra uma
   [issue](https://github.com/julianol1berato/Avell-MAG/issues/new/choose) pelo formulário de
-  Defeito ou de Ideia. O de defeito pede a distribuição, a versão do programa
-  (`mag82 --version`), o firmware (`mag82 dispositivo`) e o passo a passo.
+  Defeito ou de Melhoria. O de defeito pede a distribuição, a versão do programa
+  (`mag82 --version`), o firmware (`mag82 dispositivo`) e o passo a passo. Você não precisa
+  classificar nada: a esteira põe o tipo, a área, a versão afetada, o marco e o responsável, e a
+  issue aparece no [roadmap](https://github.com/julianol1berato/Avell-MAG/issues?q=is%3Aissue+label%3Aroadmap).
 - **Mudança grande:** combine antes numa issue, para não gastar tempo em algo que não vai entrar.
 - **Mudança pequena** (correção, texto, um item do [TODO.md](TODO.md)): pode mandar direto o
   pull request.
@@ -186,8 +188,12 @@ O teste de fumaça confere que o programa roda sem root, que a linha de comando 
 janela abre sem teclado e com o teclado simulado e que nada é criado fora da pasta do usuário.
 Os pacotes gerados ficam anexados à execução, para quem quiser baixar e testar.
 
-Duas automações só explicam, sem aprovar nem reprovar:
+Três automações cuidam do que é mecânico, sem aprovar nem reprovar nada:
 
+- **Triagem e roadmap** ([`issues.yml`](.github/workflows/issues.yml)): toda issue aberta ou
+  editada recebe o responsável, o tipo (defeito, melhoria ou tarefa), a área, a versão afetada e
+  o marco da próxima versão, e a issue fixada do roadmap é reescrita com o andamento de cada
+  versão. Os mesmos roteiros rodam à mão: `scripts/triar-issue.py NUMERO` e `scripts/roadmap.py`.
 - **Comentário no pull request** ([`pr-comentario.yml`](.github/workflows/pr-comentario.yml)): um
   comentário, sempre o mesmo, diz o que falta para o pull request poder ser revisado e se
   atualiza a cada commit ou edição da descrição.

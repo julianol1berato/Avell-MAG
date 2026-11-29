@@ -25,6 +25,11 @@ Cada versão com objetivo é um **marco** no GitHub
 - **as issues e os pull requests** que o compõem;
 - **o que fica de fora**, para a versão não crescer no meio do caminho.
 
+O que está em cada marco aparece no
+[roadmap](https://github.com/julianol1berato/Avell-MAG/issues?q=is%3Aissue+label%3Aroadmap), uma
+issue fixada que a esteira reescreve sozinha. Toda issue nova entra no marco da próxima versão: os
+defeitos e as melhorias se acumulam ali e saem juntos, quando a versão é publicada.
+
 Uma mudança que não serve ao objetivo do marco aberto pode entrar em `main` (correção, limpeza,
 teste), mas não adia nem apressa a versão. Uma ideia nova vira issue e é avaliada para o marco
 seguinte.
