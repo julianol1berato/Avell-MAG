@@ -252,6 +252,20 @@ impl Simulado {
                     Some(r)
                 });
             }
+            // como o teclado de verdade: com a luz da área desligada, a leitura das cores vem sem
+            // a marca de cor fixa, embora o teclado continue guardando as cores
+            [grupo::LIGHTING, 3, area, _] => {
+                let desligada = self.respostas.get(&[grupo::LIGHTING, 1, area, 0][..]).is_some_and(|r| r[4] == 0);
+                let mut resposta = *self.respostas.get(dados)?;
+                if desligada {
+                    for cor in resposta[4..].chunks_mut(4) {
+                        if cor.len() == 4 {
+                            cor[3] = 0;
+                        }
+                    }
+                }
+                return Some(resposta);
+            }
             _ => return self.respostas.get(dados).copied(),
         }
         Some(eco)
@@ -317,6 +331,21 @@ mod testes {
         // pedir o perfil que já está ativo não muda nada
         s.responder(&[grupo::GLOBAL, 3, 2, 1]).unwrap();
         assert_eq!(funcao(&mut s), 0x0f);
+    }
+
+    #[test]
+    fn luz_desligada_esconde_as_cores_fixas() {
+        let mut s = Simulado::novo();
+        let mut pedido = vec![grupo::LIGHTING, 4, 0, 0];
+        pedido.extend_from_slice(&[0, 0, 255, 255]); // a primeira posição, em vermelho, fixa
+        s.responder(&pedido).unwrap();
+        let marca = |s: &mut Simulado| s.responder(&[grupo::LIGHTING, 3, 0, 0]).unwrap()[4 + 3];
+        assert_eq!(marca(&mut s), 255);
+        let luz = s.responder(&[grupo::LIGHTING, 1, 0, 0]).unwrap();
+        s.responder(&[grupo::LIGHTING, 2, 0, 0, 0, luz[5], luz[6], luz[7], luz[8], luz[9]]).unwrap();
+        assert_eq!(marca(&mut s), 0, "desligada: a marca some da leitura");
+        s.responder(&[grupo::LIGHTING, 2, 0, 0, 1, luz[5], 0, luz[7], luz[8], luz[9]]).unwrap();
+        assert_eq!(marca(&mut s), 255, "ligada com brilho zero: a marca volta");
     }
 
     #[test]
