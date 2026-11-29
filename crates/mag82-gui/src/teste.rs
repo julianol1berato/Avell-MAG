@@ -75,17 +75,22 @@ async fn fotografar(ui: &Rc<Ui>, prefixo: &str, pagina: &str, nome: &str) {
     ui.pilha.set_visible_child_name(pagina);
     ui.limpar_aviso(); // as imagens mostram a tela, não o aviso do passo anterior
     pausa(700).await;
+    quadro(ui, &format!("{prefixo}-{nome}.png"));
+}
+
+/// Salva a janela como está neste instante, sem esperar nada.
+fn quadro(ui: &Rc<Ui>, caminho: &str) {
     let (larg, alt) = (ui.janela.width(), ui.janela.height());
     let snapshot = gtk::Snapshot::new();
     gtk::WidgetPaintable::new(Some(&ui.janela)).snapshot(&snapshot, f64::from(larg), f64::from(alt));
     let renderizador = ui.janela.native().and_then(|n| n.renderer());
     if let (Some(no), Some(r)) = (snapshot.to_node(), renderizador) {
         let area = gtk::graphene::Rect::new(0.0, 0.0, larg as f32, alt as f32);
-        if let Err(e) = r.render_texture(&no, Some(&area)).save_to_png(format!("{prefixo}-{nome}.png")) {
+        if let Err(e) = r.render_texture(&no, Some(&area)).save_to_png(caminho) {
             eprintln!("falha ao salvar imagem: {e}");
         }
     } else {
-        eprintln!("imagem {nome} não foi gerada: a janela não tinha o que desenhar");
+        eprintln!("imagem {caminho} não foi gerada: a janela não tinha o que desenhar");
     }
 }
 
@@ -267,6 +272,13 @@ async fn exercitar(ui: &Rc<Ui>, prefixo: &str) {
         texto.contains("antes do ponto de atuação") || texto.contains("atuada") || texto.contains("zona morta do")
     );
     fotografar(ui, prefixo, "teclas", "teclas-curso").await;
+    // com MAG82_TESTE_QUADROS=N, salva N quadros seguidos do curso ao vivo, para a animação do README
+    if let Some(quantos) = std::env::var("MAG82_TESTE_QUADROS").ok().and_then(|n| n.parse::<u32>().ok()) {
+        for i in 0..quantos {
+            pausa(50).await;
+            quadro(ui, &format!("{prefixo}-quadro-{i:03}.png"));
+        }
+    }
     ui.silencioso(|| ui.curso.ligado.set_active(false));
     ui.selecionar(&[W]);
 

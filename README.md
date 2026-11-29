@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/img/hero.png" width="900" alt="MAG82 para Linux: a tela de atuação por tecla e, atrás, a tela de iluminação com a demonstração ao vivo">
+  <img src="docs/img/hero.png" width="900" alt="MAG82 para Linux: a página Teclas com o curso ao vivo e, atrás, a de Iluminação com a demonstração">
 </p>
 
 O **Avell Volcano's MAG82** é um ótimo teclado magnético, mas o aplicativo dele só existe para
@@ -31,15 +31,15 @@ Cada relato, de problema ou de "funcionou aqui", ajuda o próximo que chegar.
 ## Um passeio pelas telas
 
 <p align="center">
-  <img src="docs/img/tour.gif" width="820" alt="Passeio animado pelas telas: Atuação, Remapear, Atalhos Fn, Cor fixa, SOCD, Iluminação e Dispositivo">
+  <img src="docs/img/tour.gif" width="820" alt="Passeio animado pelas telas: Atuação com o curso ao vivo, Funções, Cor fixa, Pares, Teclas avançadas, Iluminação, Macros e Dispositivo">
 </p>
 
 Quatro páginas, tudo à mão:
 
 - **Teclas**: clique (ou arraste) no teclado, escolha o que mudar, aplique.
 - **Iluminação**: luz das teclas e da faixa lateral, com o resultado na tela.
-- **Macros**: sequências de teclas gravadas no teclado.
-- **Dispositivo**: perfis, taxa de resposta, calibração e firmware.
+- **Macros**: sequências de teclas gravadas no teclado, montadas passo a passo ou digitando.
+- **Dispositivo**: perfis e troca automática, cópia da configuração, taxa de resposta e calibração.
 
 O programa percebe sozinho quando o teclado é conectado, desconectado ou troca de perfil. Se
 outro programa mudar o teclado (o configurador web, a linha de comando), a tela se atualiza
@@ -52,21 +52,33 @@ E a interface só mostra o que o teclado confirmou.
   <img src="docs/img/teclado-rgb.svg" width="620" alt="Ilustração animada do teclado com uma onda RGB">
 </p>
 
+### O curso da tecla, ao vivo
+
+<p align="center">
+  <img src="docs/img/curso-ao-vivo.gif" width="820" alt="A tecla W sendo apertada: a barra acompanha o curso, laranja antes do ponto de atuação e verde depois, e a tecla se enche no desenho">
+</p>
+
+Num teclado magnético, cada tecla sabe o quanto está afundada. Com o **curso ao vivo** ligado, a
+barra acompanha o dedo em milímetros: laranja enquanto a tecla ainda não atuou, verde depois do
+ponto de atuação, com as zonas mortas riscadas nas pontas. Dá para ver onde a tecla dispara antes
+de mexer em qualquer ajuste.
+
 <table>
   <tr>
     <td width="50%" valign="top">
       <img src="docs/img/recurso-atuacao.png" alt="Painel de atuação com predefinições, ponto de atuação e Rapid Trigger">
       <h3>Atuação e Rapid Trigger</h3>
       Ponto de atuação, Rapid Trigger e zonas mortas, em milímetros.<br>
-      Por tecla ou em lote.<br>
+      Por tecla ou em lote, e um clique repete o último ajuste em outras teclas.<br>
       Predefinições prontas: competitivo, digitação e padrão de fábrica.
     </td>
     <td width="50%" valign="top">
       <img src="docs/img/recurso-atalhos-fn.png" alt="Teclado mostrando o atalho Fn de cada tecla">
-      <h3>Atalhos Fn e remapeamento</h3>
+      <h3>Funções e atalhos com Fn</h3>
       Os 31 atalhos de fábrica aparecem no próprio teclado.<br>
       Mude qualquer um, ou crie os seus.<br>
-      Remapeie o que cada tecla envia e volte ao padrão quando quiser.
+      Troque o que cada tecla envia, com Ctrl, Shift, Alt ou Super junto se quiser, e volte ao
+      padrão quando quiser.
     </td>
   </tr>
   <tr>
@@ -78,11 +90,11 @@ E a interface só mostra o que o teclado confirmou.
       Cor fixa por tecla, por cima do efeito.
     </td>
     <td width="50%" valign="top">
-      <img src="docs/img/recurso-dispositivo.png" alt="Página do dispositivo com perfil, taxa de resposta e calibração">
-      <h3>Perfis e desempenho</h3>
-      Troque e renomeie perfis.<br>
-      Ajuste a taxa de resposta.<br>
-      Veja modelo e firmware do teclado.
+      <img src="docs/img/recurso-dispositivo.png" alt="Página do dispositivo com o nome do perfil, a troca automática e a cópia da configuração">
+      <h3>Perfis e cópia da configuração</h3>
+      Quatro perfis, com nome, e troca automática conforme o programa aberto.<br>
+      Salve o perfil inteiro num arquivo e traga de volta.<br>
+      Taxa de resposta, modelo e firmware do teclado.
     </td>
   </tr>
   <tr>
@@ -100,6 +112,20 @@ E a interface só mostra o que o teclado confirmou.
       Tudo anotado em um registro, para consultar depois.
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/img/recurso-avancadas.png" alt="Painel de teclas avançadas com o multiponto montado por uma predefinição">
+      <h3>Teclas avançadas</h3>
+      DKS, dupla função, contínuo, multiponto e ao soltar, cada um com a sua explicação.<br>
+      Predefinições montam os casos comuns: você confere e aplica.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/img/recurso-macros.png" alt="Diálogo de digitar os passos de uma macro, com a prévia da sequência">
+      <h3>Macros digitadas</h3>
+      Digite a sequência e o programa capta as teclas, com as pausas se você quiser.<br>
+      Os passos entram na lista para conferir antes de gravar no teclado.
+    </td>
+  </tr>
 </table>
 
 E mais:
@@ -110,7 +136,6 @@ E mais:
   quando ele fecha. Desligada por padrão. Veja [como funciona](#troca-automática-de-perfil).
 - **Cópia da configuração**: salve o perfil inteiro num arquivo e traga de volta quando quiser, para
   guardar, copiar para outro perfil ou compartilhar. Veja [como funciona](#cópia-da-configuração).
-- **Curso ao vivo**: veja na tela o quanto a tecla afunda e onde cai o ponto de atuação.
 - **SOCD** para teclas opostas (A/D, W/S): vale a última, uma delas sempre vence, ou nenhuma.
 - **Teclas avançadas**: DKS (até quatro funções por ponto do curso), dupla função (toque e segurar),
   contínuo, multiponto, ao soltar e RS (entre duas teclas, vale a mais pressionada).
@@ -290,8 +315,8 @@ atalhos com Fn. Por isso as listas do modo **Avançada** só mostram teclas comu
 comando recusa o resto antes de gravar, dizendo qual função não serve.
 
 Uma tecla com modificador junto (Ctrl + D) é um caso à parte. Direto na tecla e nos atalhos com Fn
-ela funciona: é como vem de fábrica o Super + D em Fn + F4, e a linha de comando aceita
-`mag82 remapear f9 ctrl+shift+esc`. Dentro de uma função avançada, não: o teclado recusa a
+ela funciona: é como vem de fábrica o Super + D em Fn + F4, dá para montar na tela (linha "Junto
+com") e a linha de comando aceita `mag82 remapear f9 ctrl+shift+esc`. Dentro de uma função avançada, não: o teclado recusa a
 combinação e, numa variante do código, até grava, mas ao digitar envia só a tecla. O programa
 recusa as duas, para não deixar na tecla uma função que parece uma coisa e faz outra.
 
@@ -318,7 +343,9 @@ Cada calibração fica registrada em `~/.local/state/mag82/calibracao.log`.
 ## Limitações
 
 - Testado só no **MAG82** (USB `1ca6:3920`, firmware 0.0.2.0).
-- As macros são montadas passo a passo; ainda não dá para gravá-las digitando.
+- O teclado guarda quatro perfis; não dá para criar mais.
+- A troca automática de perfil olha o programa aberto, não a janela em foco.
+- As cores fixas valem em todos os perfis: é assim que o teclado as guarda.
 - Não deixe o configurador web oficial aberto junto com este programa.
 
 O resto das pendências está no [TODO.md](TODO.md).
@@ -333,10 +360,10 @@ O projeto é de quem usa. Não precisa saber programar para ajudar:
 - **Mande código** para um item do [TODO.md](TODO.md) ou para algo que faz falta para você.
 - **Divulgue** para quem tem o teclado e acha que no Linux ele não tem jeito.
 
-O [CONTRIBUTING.md](CONTRIBUTING.md) explica o caminho, do fork ao merge. Para quem usa agentes de IA,
-há o [AGENTS.md](AGENTS.md). Em resumo: todo pull
-request traz o comprovante de que foi testado no computador de quem o fez, diz com clareza se e
-onde houve uso de IA, e o código vem limpo, sem comentário sobrando. As versões saem por objetivo,
+O [CONTRIBUTING.md](CONTRIBUTING.md) explica o caminho, do fork ao merge. Para quem usa agentes de
+IA, há o [AGENTS.md](AGENTS.md). Em resumo: todo pull request que mexe no programa traz o
+comprovante de que foi testado no computador de quem o fez, diz com clareza se e onde houve uso de
+IA, e o código vem limpo, sem comentário sobrando. As versões saem por objetivo,
 não a cada merge ([docs/versoes.md](docs/versoes.md)). O que vem na próxima está no
 [roadmap](https://github.com/julianol1berato/Avell-MAG/issues?q=is%3Aissue+label%3Aroadmap), e o
 que já saiu, no [CHANGELOG.md](CHANGELOG.md).
@@ -351,6 +378,13 @@ packaging/deb.sh           # gera dist/mag82_*.deb
 packaging/rpm.sh           # gera dist/mag82-*.rpm (precisa de rpmbuild)
 packaging/tar.sh           # gera dist/mag82-*.tar.gz (atualização das instalações em ~/.local)
 scripts/teste-fumaca.sh    # confere um pacote instalado, sem teclado
+```
+
+As imagens desta página saem das capturas do autoteste:
+
+```sh
+MAG82_TESTE_QUADROS=90 scripts/teste-interface.sh dist/telas
+scripts/imagens-do-readme.py dist/telas    # precisa do python3-pil
 ```
 
 O código se divide em três partes:
