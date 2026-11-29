@@ -4,7 +4,8 @@
 
 ## Por quê
 
-<!-- O problema que resolve. Se houver issue: Fecha #123 -->
+<!-- O problema que resolve. Se houver issue, escreva "Closes #123", assim, em inglês: é a palavra
+     que o GitHub reconhece para fechar a issue sozinho quando o pull request entra. -->
 
 ## Comprovante de teste
 
