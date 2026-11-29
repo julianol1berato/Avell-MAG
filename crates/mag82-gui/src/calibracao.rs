@@ -53,7 +53,7 @@ impl Ui {
         if self.cal.tela.borrow().is_some() || self.d.borrow().is_none() {
             return;
         }
-        let texto = gtk::Label::builder().label(TEXTO_INICIO).wrap(true).xalign(0.0).selectable(true).build();
+        let texto = gtk::Label::builder().label(TEXTO_INICIO).wrap(true).xalign(0.0).build();
         let area = gtk::DrawingArea::builder().content_width(240).content_height(250).hexpand(true).vexpand(true).build();
         let progresso = gtk::ProgressBar::builder().visible(false).build();
         let botao = gtk::Button::builder()
