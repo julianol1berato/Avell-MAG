@@ -135,6 +135,9 @@ dizer o que foi e o que não foi testado, volta para o autor sem revisão.
 
 Pode usar. O que não pode é esconder, nem enviar o que você não leu.
 
+Se você trabalha com um agente de IA, aponte-o para o [AGENTS.md](AGENTS.md): é o guia escrito
+para ele, com as regras que não se quebram, o que rodar antes de entregar e onde parar.
+
 - **Declare no pull request**, no campo próprio: se usou IA e **em quê**, de forma específica
   ("o corpo de `Copia::plano` e os testes dele", não "usei um pouco de IA").
 - **Você responde pela mudança.** Leia linha por linha o que a IA produziu, saiba explicar o que
