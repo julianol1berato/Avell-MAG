@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Confere o que dá para conferir sozinho numa issue de "Publicar a versão" e escreve o relatório:
-# o marco, a esteira da main, o CHANGELOG.md, o número nos arquivos e o andamento da lista da
-# issue. É o que a esteira comenta na issue; rodando à mão, mostra o relatório na tela.
+# Confere o que dá para conferir sozinho numa issue de "Publicar a versão" (marco, esteira da
+# main, CHANGELOG.md, número nos arquivos, lista da issue) e escreve o relatório.
 # Uso: scripts/relatorio-da-versao.sh NUMERO-DA-ISSUE [--comentar]
 #   (precisa do gh autenticado; lê CHANGELOG.md e Cargo.toml da pasta atual)
 set -euo pipefail

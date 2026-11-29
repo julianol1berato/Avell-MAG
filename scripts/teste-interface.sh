@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Autoteste da interface contra o teclado simulado: não precisa do teclado e não grava em nenhum.
-# Compila a interface com o recurso `autoteste`, roda todas as telas e confere os resultados.
-# É o que a integração contínua roda a cada mudança.
+# Autoteste da interface contra o teclado simulado (não grava em teclado nenhum); é o que a
+# integração contínua roda a cada mudança.
 # Uso: scripts/teste-interface.sh [pasta-das-capturas]     (com xvfb-run e dbus-run-session, roda sem janela)
 set -euo pipefail
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"

@@ -5,6 +5,7 @@ publicado fica em "Próxima versão". Como as versões são decididas: [docs/ver
 
 ## Próxima versão
 
+- Limpeza interna: menos comentários no código, sem mudança no que o programa faz.
 - Cópia da configuração: o perfil inteiro pode ser salvo num arquivo e trazido de volta, com conferência do que muda antes de gravar e opção de desfazer (Dispositivo → Cópia da configuração, ou `mag82 exportar` e `mag82 importar`).
 - Predefinições nos pares e nas teclas avançadas: SOCD em A/D ou W/S, Caps Lock que é Esc no toque e Ctrl ao segurar, W que anda sem segurar ou corre ao apertar até o fundo.
 - Macros: os passos podem ser digitados. Um diálogo capta as teclas apertadas e soltas, com as pausas se você quiser, e elas entram na lista para conferir antes de gravar.

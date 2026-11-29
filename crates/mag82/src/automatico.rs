@@ -1,13 +1,7 @@
-//! Troca automática de perfil conforme o programa aberto.
-//!
-//! Uma lista de regras liga um programa a um perfil do teclado. Um vigia (`mag82 vigiar`, posto
-//! para iniciar com a sessão) olha de tempos em tempos quais programas do usuário estão rodando:
-//! quando um da lista abre, o teclado vai para o perfil dele; quando fecha, volta ao perfil de
-//! antes. O que conta é o programa estar aberto, não a janela estar em foco: isso funciona igual
-//! no X11 e no Wayland, onde não há forma geral de saber qual janela está ativa.
-//!
-//! O vigia só fala com o teclado no instante de uma troca, e só existe enquanto o recurso está
-//! ligado: desligado, nada do programa roda em segundo plano.
+//! Troca automática de perfil conforme o programa aberto: um vigia (`mag82 vigiar`, iniciado com
+//! a sessão) põe o perfil da regra quando o programa abre e volta ao de antes quando fecha.
+//! Conta o programa estar aberto, não a janela em foco: no Wayland não há forma geral de saber
+//! qual janela está ativa. O vigia só fala com o teclado na troca e só roda com o recurso ligado.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -28,7 +22,7 @@ pub struct Regra {
     pub perfil: u8,
 }
 
-/// O que o usuário configurou: se o recurso está ligado e as regras, em ordem de prioridade.
+/// As regras ficam em ordem de prioridade.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Ajustes {
     pub ligado: bool,
@@ -53,7 +47,7 @@ impl Ajustes {
         pasta_de_ajustes().join("mag82/perfil-automatico")
     }
 
-    /// Os ajustes guardados; sem arquivo, o recurso está desligado e sem regras.
+    /// Sem arquivo, o recurso está desligado e sem regras.
     pub fn ler() -> Self {
         fs::read_to_string(Self::caminho()).map(|t| Self::de_texto(&t)).unwrap_or_default()
     }
@@ -101,7 +95,7 @@ impl Ajustes {
         }
     }
 
-    /// Tira a regra do programa; devolve falso se não havia.
+    /// Devolve falso se não havia regra.
     pub fn remover_regra(&mut self, programa: &str) -> bool {
         let programa = programa.trim().to_lowercase();
         let antes = self.regras.len();
@@ -123,14 +117,10 @@ fn interpretador(nome: &str) -> bool {
     INTERPRETADORES.iter().any(|i| nome == *i || nome.strip_prefix(i).is_some_and(|resto| resto.starts_with(['.', '-', '6']) || resto.chars().all(|c| c.is_ascii_digit())))
 }
 
-/// Os nomes pelos quais um processo é conhecido, o principal primeiro.
-///
-/// O principal é o do executável. Dois casos pedem outro: um jogo do Windows, que roda dentro
-/// do Wine e se distingue pelo `.exe` da linha de comando; e um programa em script, que roda
-/// dentro de um interpretador e se distingue pelo nome do script.
-///
-/// A linha de comando não serve de nome por si só: navegadores reescrevem a deles numa frase
-/// inteira ("chrome --type=renderer --lang=…"), e só o que vem antes do primeiro espaço é nome.
+/// Os nomes pelos quais um processo é conhecido, o do executável primeiro. Um jogo do Windows
+/// (dentro do Wine) se distingue pelo `.exe` da linha de comando, e um script, pelo próprio nome.
+/// A linha de comando sozinha não serve: navegadores reescrevem a deles numa frase inteira
+/// ("chrome --type=renderer --lang=…"), e só o que vem antes do primeiro espaço é nome.
 fn nomes_do_processo(pasta: &Path) -> Vec<String> {
     let executavel = fs::read_link(pasta.join("exe")).ok().and_then(|d| nome_do_caminho(&d.to_string_lossy().replace(" (deleted)", "")));
     let bruto = fs::read(pasta.join("cmdline")).unwrap_or_default();
@@ -215,12 +205,9 @@ impl Vigia {
         regra_em_vigor(regras, abertos) != self.em_vigor.as_ref()
     }
 
-    /// Decide o que fazer com a mudança; `atual` é o perfil ativo no teclado. Devolve o perfil a
-    /// pôr, se for o caso.
-    ///
-    /// Quando o último programa da lista fecha, o teclado volta ao perfil de antes, mas só se
-    /// ainda estiver no perfil que a regra pôs: se o usuário trocou à mão no meio, fica como ele
-    /// deixou.
+    /// Devolve o perfil a pôr, se for o caso; `atual` é o perfil ativo no teclado. Quando o último
+    /// programa da lista fecha, volta ao perfil de antes, mas só se o teclado ainda estiver no
+    /// perfil que a regra pôs: se o usuário trocou à mão no meio, fica como ele deixou.
     pub fn decidir(&mut self, regras: &[Regra], abertos: &BTreeSet<String>, atual: u8) -> Option<u8> {
         let nova = regra_em_vigor(regras, abertos).cloned();
         let antiga = std::mem::replace(&mut self.em_vigor, nova.clone());
@@ -235,9 +222,8 @@ impl Vigia {
         }
     }
 
-    /// Faz uma conferência: olha os programas abertos e, se a regra em vigor mudou, troca o
-    /// perfil. Devolve uma frase quando algo aconteceu. Sem teclado, não decide nada e tenta de
-    /// novo na próxima.
+    /// Devolve uma frase quando algo aconteceu. Sem teclado, não decide nada e tenta de novo na
+    /// próxima conferência.
     pub fn conferir(&mut self, regras: &[Regra]) -> Option<String> {
         let abertos = programas_abertos();
         if !self.mudou(regras, &abertos) {
@@ -281,9 +267,8 @@ fn trava_do_vigia() -> Option<fs::File> {
     (unsafe { libc::flock(arquivo.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0).then_some(arquivo)
 }
 
-/// O vigia: confere os programas abertos de tempos em tempos e troca o perfil, até o recurso ser
-/// desligado. `avisar` recebe uma frase a cada coisa que acontece. Com `uma_vez`, faz uma
-/// conferência só e sai (para testes e para ver o que ele faria).
+/// `avisar` recebe uma frase a cada coisa que acontece. Com `uma_vez`, faz uma conferência só e
+/// sai (para testes e para ver o que ele faria).
 pub fn vigiar(uma_vez: bool, mut avisar: impl FnMut(&str)) -> Resultado<()> {
     let Some(_trava) = trava_do_vigia() else {
         avisar("já há um vigia rodando para este usuário");
@@ -323,8 +308,7 @@ pub fn caminho_do_inicio() -> PathBuf {
     pasta_de_ajustes().join("autostart/mag82-perfil-automatico.desktop")
 }
 
-/// Liga ou desliga o recurso: guarda o ajuste e cria ou apaga o arquivo de início automático.
-/// `mag82` é o caminho da linha de comando, que o arquivo vai chamar.
+/// Cria ou apaga o arquivo de início automático, que chama a linha de comando em `mag82`.
 pub fn ligar(ligado: bool, mag82: &Path) -> Resultado<()> {
     let mut ajustes = Ajustes::ler();
     ajustes.ligado = ligado;

@@ -1,8 +1,6 @@
-//! Teclado simulado: responde aos mesmos pedidos que o teclado de verdade, a partir de um estado
-//! inicial guardado em `simulado.txt`, e guarda o que for gravado enquanto o programa roda.
-//!
-//! Serve para testar a biblioteca, a linha de comando e a interface sem o teclado, e para quem
-//! quer conhecer o programa antes de ter um. Liga com a variável `MAG82_SIMULADO`.
+//! Teclado simulado: responde aos mesmos pedidos que o teclado de verdade, a partir do estado
+//! inicial em `simulado.txt`, e guarda o que for gravado enquanto o programa roda. Serve para
+//! testar sem o teclado e para conhecer o programa antes de ter um. Liga com `MAG82_SIMULADO`.
 
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
@@ -12,7 +10,6 @@ use crate::{grupo, COLUNAS, LINHAS, TAM};
 /// Variável de ambiente que troca o teclado de verdade pelo simulado.
 pub const VARIAVEL: &str = "MAG82_SIMULADO";
 
-/// Verdadeiro se o programa deve usar o teclado simulado.
 pub fn ligado() -> bool {
     std::env::var_os(VARIAVEL).is_some_and(|v| !v.is_empty() && v != "0")
 }

@@ -16,7 +16,6 @@ use crate::util::{botao, botao_cor, de_rgba, linha_escala, para_rgba};
 /// Intervalo entre os quadros da demonstração.
 const QUADRO: Duration = Duration::from_millis(100);
 
-/// Controles de uma área de luz.
 pub struct Controles {
     area: u8,
     g_efeito: adw::PreferencesGroup,
@@ -192,7 +191,6 @@ pub struct PainelLuz {
     pub aba_lateral: gtk::ToggleButton,
     tem_lateral: Cell<bool>,
 
-    // ----- cor fixa por LED da faixa lateral -----
     g_leds: adw::PreferencesGroup,
     /// Os botões dos LEDs, em duas colunas, como as duas laterais do teclado.
     coluna_esq: gtk::Box,
@@ -224,7 +222,6 @@ impl PainelLuz {
         let lateral =
             Controles::construir(AREA_LATERAL, "Luz lateral", "Paleta da lateral", "As sete cores que os efeitos da faixa lateral podem usar");
 
-        // cor fixa por LED: a faixa é uma fileira de botões, um por LED
         let g_leds = adw::PreferencesGroup::builder()
             .title("Cores fixas da lateral")
             .description(
@@ -334,7 +331,7 @@ impl PainelLuz {
         (painel, pagina)
     }
 
-    /// Mostra só os grupos da aba escolhida; sem luz lateral não há abas, só os ajustes das teclas.
+    /// Sem luz lateral não há abas, só os ajustes das teclas.
     fn mostrar_aba(&self) {
         let tem = self.tem_lateral.get();
         let lateral = tem && self.aba_lateral.is_active();
@@ -382,7 +379,6 @@ impl Ui {
     pub fn preencher_luz(&self, d: &Dados) {
         let p = &self.luz;
         p.teclas.preencher(d.efeitos, &d.luz, &d.paleta);
-        // nem todo teclado tem luz lateral
         p.tem_lateral.set(d.lateral.is_some());
         p.mostrar_aba();
         if let Some(l) = &d.lateral {
@@ -419,7 +415,6 @@ impl Ui {
 
     // ---------- cor fixa por LED da lateral ----------
 
-    /// Pinta cada botão da faixa com a cor fixa do seu LED.
     fn pintar_leds(&self, d: &Dados) {
         let Some(l) = &d.lateral else { return };
         let regras: String = (0..l.grade.leds())

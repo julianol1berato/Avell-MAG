@@ -1,14 +1,11 @@
 #!/usr/bin/env bash
-# Verificação completa no computador de quem fez a mudança, antes de pedir o merge: compila sem
-# avisos, passa o clippy, roda os testes unitários e de integração, exercita a interface contra o
-# teclado simulado e gera os pacotes. No fim escreve o COMPROVANTE, que vai colado no pull
+# Verificação completa antes de pedir o merge: compila sem avisos, clippy, testes, interface
+# contra o teclado simulado e pacotes. No fim escreve o COMPROVANTE, que vai colado no pull
 # request: a esteira confere que ele é do mesmo código que foi enviado.
 #
 # Uso: scripts/verificar.sh [--teclado] [--sem-pacotes]
-#   --teclado       roda também o autoteste da interface no teclado de verdade. Ele GRAVA no
-#                   teclado e restaura no fim; a configuração do perfil ativo é comparada antes
-#                   e depois. É para o mantenedor, antes de publicar uma versão: o pull request
-#                   não precisa.
+#   --teclado       roda também o autoteste no teclado de verdade: GRAVA nele e restaura no fim.
+#                   É para o mantenedor, antes de publicar uma versão.
 #   --sem-pacotes   pula a geração dos pacotes (.deb, .tar.gz e .rpm).
 set -euo pipefail
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"

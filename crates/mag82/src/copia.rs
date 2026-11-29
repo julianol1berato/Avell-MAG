@@ -1,12 +1,7 @@
 //! Cópia da configuração do perfil ativo num arquivo de texto: exportar, comparar e importar.
-//!
-//! Quase tudo o que o arquivo leva é do perfil. As cores fixas são a exceção: o teclado guarda
-//! um conjunto só, que vale em todos os perfis, e importar num perfil muda as cores de todos.
-//!
-//! O arquivo é dividido em seções (atuação, funções, teclas avançadas, macros, luzes e cores fixas). Ao
-//! importar, cada seção presente passa a valer por inteiro e uma seção ausente deixa aquela
-//! parte do teclado como está. Só o que for diferente é gravado, e no fim o teclado é lido de
-//! novo para conferir que ficou igual ao arquivo.
+//! Ao importar, cada seção presente vale por inteiro e a ausente deixa o teclado como está; só o
+//! que for diferente é gravado, e o teclado é relido para conferir. As cores fixas não são do
+//! perfil: o teclado guarda um conjunto só, e importar muda as de todos os perfis.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -17,7 +12,6 @@ use crate::{
     Rgb, Teclado, Tgl, AREA_LATERAL, AREA_TECLAS, CAMADAS, COLUNAS, EFEITOS, FUNCAO_PADRAO, LINHAS, MACROS_MAX,
 };
 
-/// Extensão sugerida para o arquivo (o conteúdo é texto simples).
 pub const EXTENSAO: &str = "mag82";
 /// Primeira linha útil do arquivo, seguida do número do formato.
 const MARCA: &str = "mag82-configuracao";
@@ -73,7 +67,7 @@ pub struct LuzCopia {
     pub paleta: [Rgb; 7],
 }
 
-/// A configuração de um perfil. Cada seção é opcional (ver a documentação do módulo).
+/// A configuração de um perfil; cada seção é opcional.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Copia {
     /// De onde veio, para o cabeçalho do arquivo ("Perfil 1, firmware 0.0.2.0").
@@ -326,7 +320,6 @@ fn tecla_comum(codigo: u16) -> bool {
 }
 
 impl Copia {
-    /// Lê do teclado a configuração do perfil ativo.
     pub fn ler(t: &mut Teclado) -> Resultado<Self> {
         let (_, perfil) = t.perfis()?;
         let nome = crate::rotulo_perfil(perfil, &t.nome_perfil(perfil)?);
@@ -334,8 +327,8 @@ impl Copia {
         Ok(Estado::ler(t)?.copia(format!("{nome}, firmware {firmware}")))
     }
 
-    /// Guarda em disco a configuração que o teclado tem agora, para poder voltar atrás depois de
-    /// uma importação, e devolve onde ficou. O arquivo é sempre o mesmo: vale a última importação.
+    /// Guarda em disco a configuração atual, para desfazer uma importação, e devolve onde ficou.
+    /// O arquivo é sempre o mesmo: vale a última importação.
     pub fn guardar_a_atual(t: &mut Teclado) -> Resultado<std::path::PathBuf> {
         let caminho = crate::registro::Registro::caminho_padrao(&format!("antes-da-ultima-importacao.{EXTENSAO}"));
         let erro = |e: std::io::Error| Erro::Invalido(format!("não foi possível guardar a configuração atual em {}: {e}", caminho.display()));
@@ -428,7 +421,6 @@ impl Copia {
             }
         }
 
-        // teclas avançadas
         if let Some(avancadas) = &self.avancadas {
             for (pos, a) in avancadas {
                 existe(pos, "teclas avançadas")?;
@@ -522,7 +514,6 @@ impl Copia {
             }
         }
 
-        // atuação
         if let Some(atuacao) = &self.atuacao {
             for (pos, copia) in atuacao {
                 existe(pos, "atuação")?;
@@ -559,7 +550,6 @@ impl Copia {
             }
         }
 
-        // luzes de cada perfil
         if let Some(copia) = &self.luz_teclas {
             plano_de_luz("luz das teclas", copia, &e.teclas, &mut plano.teclas)?;
         }
@@ -592,11 +582,10 @@ impl Copia {
     }
 
     fn gravar(&self, t: &mut Teclado, e: &Estado, plano: Plano) -> Resultado<()> {
-        // 1. tira as funções avançadas que mudam: um par segura a função das suas teclas
+        // primeiro saem as funções avançadas que mudam: um par segura a função das suas teclas
         for pos in &plano.remover {
             t.remover_avancada(*pos)?;
         }
-        // 2. o que cada tecla envia
         let mut base = e.atual[0].clone();
         for (camada, pos, codigo) in &plano.funcoes {
             let lido = t.definir_funcao_na_camada(*camada, *pos, *codigo)?;
@@ -611,7 +600,6 @@ impl Copia {
                 base.insert(*pos, *codigo);
             }
         }
-        // 3. as funções avançadas novas
         for (pos, a) in &plano.avancadas {
             match a {
                 AvancadaCopia::Socd { par, regra } => t.definir_socd(*pos, *par, base[pos], base[par], ModoSocd::da_regra(*regra))?,
@@ -624,11 +612,9 @@ impl Copia {
                 AvancadaCopia::Outra(_) => {}
             }
         }
-        // 4. atuação
         for (pos, nova) in &plano.atuacao {
             t.definir_atuacao(*pos, nova)?;
         }
-        // 5. macros
         for (indice, m) in &plano.macros {
             if m.valida {
                 t.definir_macro(*indice, m)?;
@@ -636,7 +622,7 @@ impl Copia {
                 t.apagar_macro(*indice)?;
             }
         }
-        // 6. luzes: primeiro o efeito, porque a gravação das cores fixas depende dele
+        // o efeito primeiro: a gravação das cores fixas depende dele
         for (lida, p, das_teclas) in [(Some(&e.teclas), plano.teclas, true), (e.lateral.as_ref(), plano.lateral, false)] {
             let Some(lida) = lida else { continue };
             if let Some(luz) = &p.luz {
@@ -733,7 +719,6 @@ fn posicao(pos: Pos) -> String {
 }
 
 impl Copia {
-    /// A cópia escrita como arquivo de texto (ver [`Copia::de_texto`]).
     pub fn texto(&self) -> String {
         let mut s = String::new();
         let de = |pos: &Pos| self.nomes.get(pos).map(|n| format!("  # {n}")).unwrap_or_default();
@@ -846,7 +831,7 @@ impl Copia {
         s
     }
 
-    /// Lê um arquivo escrito por [`Copia::texto`]. O erro diz a linha e o que não foi entendido.
+    /// O erro diz a linha e o que não foi entendido.
     pub fn de_texto(texto: &str) -> Resultado<Self> {
         let mut copia = Copia::default();
         let mut secao = String::new();

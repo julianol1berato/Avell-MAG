@@ -190,7 +190,6 @@ fn exporta_e_importa() {
     // o mesmo teclado, o mesmo arquivo: nada a gravar
     assert!(ok(&["importar", caminho]).contains("nada a gravar"));
 
-    // muda um pouco de cada parte e importa
     let mut editado = String::new();
     for linha in original.lines() {
         let nova = match linha {

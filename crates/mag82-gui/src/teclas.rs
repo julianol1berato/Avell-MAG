@@ -1,5 +1,5 @@
 //! Página Teclas: o desenho do teclado fica fixo no topo e o painel de baixo muda conforme o
-//! modo (Atuação, Remapear, Cor, SOCD). Cada modo define quantas teclas podem ser selecionadas
+//! modo (Atuação, Funções, Cor, Pares, Avançada). Cada modo define quantas teclas podem ser selecionadas
 //! e o que o desenho mostra em cada uma.
 
 use std::cell::{Cell, RefCell};
@@ -23,7 +23,6 @@ const U_PADRAO: f64 = 50.0;
 const FOLGA: f64 = 4.0;
 /// Fração da altura da página que o desenho do teclado pode ocupar.
 const ALTURA_TECLADO: f64 = 0.42;
-/// Abaixo desta largura de página, a linha de modos e seleção se divide em duas.
 /// Posição da opção RS na lista do modo Pares, depois dos quatro modos do SOCD.
 const OPCAO_RS: u32 = 4;
 /// Abaixo desta largura os títulos dos modos encurtam para o seletor caber.
@@ -51,7 +50,6 @@ const CAMPOS: [(Campo, f64); 6] = [
 /// Campos que só valem com o Rapid Trigger ligado.
 const CAMPOS_RT: [Campo; 3] = [Campo::RtInicio, Campo::RtPress, Campo::RtSolta];
 
-/// Conjunto de valores de atuação pronto para um uso; preenche os campos sem gravar nada.
 /// Põe uma função na lista e na linha "Junto com". Uma combinação montada pelo usuário
 /// (Ctrl + C) aparece como a tecla na lista e os modificadores marcados; as que têm nome próprio
 /// no catálogo (Super + D) aparecem pelo nome. Devolve falso se a lista não tem a função.
@@ -185,7 +183,6 @@ impl Modo {
         }
     }
 
-    /// Texto do botão do seletor.
     fn no_seletor(self) -> &'static str {
         match self.botao() {
             Modo::Remapear => "Funções",
@@ -366,7 +363,6 @@ impl Teclas {
             seletor.append(&b);
             modo_btns.push((modo, b));
         }
-        // dentro de Funções: a tecla sozinha ou com Fn
         let camada_normal = gtk::ToggleButton::builder().label("Tecla sozinha").active(true).hexpand(true).build();
         let camada_fn = gtk::ToggleButton::builder().label("Com Fn").group(&camada_normal).hexpand(true).build();
         let camadas = gtk::Box::builder().css_classes(["linked"]).homogeneous(true).visible(false).build();
@@ -379,7 +375,6 @@ impl Teclas {
         ao_lado.add_named(&gtk::Box::new(gtk::Orientation::Horizontal, 0), Some("nada"));
         selecao.append(&ao_lado);
         selecao.append(&nenhuma);
-        // modos, seleção e camadas: três linhas na mesma coluna do painel de ajustes
         let linha_sel = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(10).build();
         linha_sel.append(&seletor);
         linha_sel.append(&selecao);
@@ -1014,7 +1009,6 @@ impl Ui {
         self.atualizar_painel();
     }
 
-    /// Ajusta título, botões e campos do painel à seleção atual.
     pub fn atualizar_painel(&self) {
         let t = &self.tec;
         let dados = self.d.borrow();
@@ -1336,7 +1330,6 @@ impl Ui {
 
     // ---------- modo Atalhos Fn ----------
 
-    /// Refaz a lista "Atalhos que existem agora" a partir do que o teclado tem na camada Fn.
     pub fn listar_atalhos(self: &Rc<Self>) {
         let t = &self.tec;
         let dados = self.d.borrow();

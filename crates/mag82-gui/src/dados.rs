@@ -5,7 +5,6 @@ use std::collections::BTreeMap;
 
 use mag82::{AreaLuz, Atuacao, Avancada, Dispositivo, Geometria, Grade, Luz, Paleta, Pos, Resultado, Teclado};
 
-/// Luz da faixa lateral do teclado.
 pub struct Lateral {
     pub area: AreaLuz,
     pub luz: Luz,
@@ -19,7 +18,6 @@ pub struct Dados {
     pub geo: BTreeMap<Pos, Geometria>,
     pub fabrica: BTreeMap<Pos, u16>,
     pub atual: BTreeMap<Pos, u16>,
-    /// O que cada tecla faz com Fn pressionado, e como isso vem de fábrica.
     pub fn_atual: BTreeMap<Pos, u16>,
     pub fn_fabrica: BTreeMap<Pos, u16>,
     pub grade: Grade,
@@ -27,7 +25,6 @@ pub struct Dados {
     pub avancada: BTreeMap<Pos, Avancada>,
     /// As macros gravadas no teclado; `None` se ele não responde aos pedidos de macro.
     pub macros: Option<Vec<mag82::Macro>>,
-    /// Luz das teclas.
     pub luz: Luz,
     pub paleta: Paleta,
     /// Quantidade de efeitos da luz das teclas.
@@ -36,7 +33,6 @@ pub struct Dados {
     pub lateral: Option<Lateral>,
     pub taxas: Vec<u8>,
     pub taxa_atual: u8,
-    /// Nomes dos perfis, já prontos para exibição.
     pub perfis: Vec<String>,
     pub perfil_atual: u8,
     pub dispositivo: Dispositivo,
@@ -120,7 +116,7 @@ impl Dados {
         )
     }
 
-    /// Quantidade de efeitos da área de luz, ou `None` se o teclado não tem essa área.
+    /// `None` se o teclado não tem essa área de luz.
     pub fn efeitos_de(&self, area: u8) -> Option<u8> {
         match area {
             mag82::AREA_LATERAL => self.lateral.as_ref().map(|l| l.area.efeitos),

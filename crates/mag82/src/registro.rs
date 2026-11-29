@@ -52,7 +52,6 @@ fn marcador_de_calibracao() -> PathBuf {
     Registro::caminho_padrao("calibracao-em-andamento")
 }
 
-/// Verdadeiro se uma calibração foi iniciada e não chegou a ser encerrada.
 pub fn calibracao_pendente() -> bool {
     marcador_de_calibracao().exists()
 }
@@ -89,7 +88,6 @@ fn agora() -> String {
     String::from_utf8_lossy(&texto[..n]).into_owned()
 }
 
-/// Resultado de uma calibração, para mostrar ao usuário.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ResumoCalibracao {
     pub total: usize,
@@ -101,7 +99,6 @@ pub struct ResumoCalibracao {
     /// Teclas que o teclado marca como calibradas depois de sair do modo de calibração
     /// (`None` se essa leitura não foi feita ou falhou).
     pub conferidas: Option<usize>,
-    /// Onde o registro foi gravado, se foi.
     pub registro: Option<PathBuf>,
 }
 
@@ -120,7 +117,6 @@ impl ResumoCalibracao {
     }
 }
 
-/// Acompanha uma calibração em andamento e registra cada passo.
 pub struct SessaoCalibracao {
     registro: Option<Registro>,
     inicio: Instant,
@@ -164,7 +160,7 @@ impl SessaoCalibracao {
         (self.estado.values().filter(|f| **f).count(), self.estado.len())
     }
 
-    /// Recebe uma nova leitura das marcas e registra as teclas que acabaram de ser calibradas.
+    /// Registra as teclas que acabaram de ser calibradas nesta leitura das marcas.
     pub fn atualizar(&mut self, lido: &[(Pos, bool)]) {
         let passou = self.inicio.elapsed().as_secs_f64();
         for (pos, feita) in lido {
@@ -192,7 +188,7 @@ impl SessaoCalibracao {
         }
     }
 
-    /// Fecha a sessão. `depois` é a leitura das marcas feita depois de sair do modo de calibração.
+    /// `depois` é a leitura das marcas feita depois de sair do modo de calibração.
     pub fn encerrar(mut self, depois: Option<&[(Pos, bool)]>) -> ResumoCalibracao {
         let segundos = self.inicio.elapsed().as_secs_f64();
         let (calibradas, total) = self.contagem();

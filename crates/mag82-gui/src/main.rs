@@ -1,16 +1,6 @@
-//! Interface gráfica do VOLCANOS MAG82 (GTK4 + libadwaita).
-//!
-//! - `fila`: thread que conversa com o teclado, para a janela nunca travar;
-//! - `dados`: tudo o que foi lido do teclado;
-//! - `ui`: janela, conexão e vigilância (conectar/desconectar, troca de perfil no teclado);
-//! - `teclas`, `luz`, `dispositivo`: uma página cada;
-//! - `atualizacao`: procura, baixa e instala versões novas do programa;
-//! - `avancadas`: modo Avançada da página Teclas (DKS, multiponto, dupla função, contínuo, ao soltar);
-//! - `macros`: página das macros;
-//! - `sobre`: janela Sobre, com a abertura animada;
-//! - `curso`: curso das teclas ao vivo, no modo Atuação;
-//! - `calibracao`: diálogo de calibração das teclas;
-//! - `teste`: autoteste acionado pela variável `MAG82_TESTE`.
+//! Interface gráfica do VOLCANOS MAG82 (GTK4 + libadwaita): uma página por módulo, mais a `fila`
+//! (thread que conversa com o teclado, para a janela nunca travar) e o `teste` (autoteste
+//! acionado pela variável `MAG82_TESTE`).
 
 mod atualizacao;
 mod automatico;

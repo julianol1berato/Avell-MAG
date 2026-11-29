@@ -58,7 +58,6 @@ fn acoes_de(passos: &[Passo]) -> Vec<AcaoMacro> {
     acoes
 }
 
-/// Os controles de um passo na lista.
 struct LinhaPasso {
     linha: adw::ActionRow,
     tipo: gtk::DropDown,
@@ -254,7 +253,6 @@ impl PainelMacros {
         })
     }
 
-    /// Quantos passos estão montados na tela.
     #[cfg_attr(not(feature = "autoteste"), allow(dead_code))]
     pub fn quantos_passos(&self) -> usize {
         self.linhas.borrow().len()
@@ -287,7 +285,6 @@ impl PainelMacros {
             .collect()
     }
 
-    /// A macro montada na tela.
     fn da_tela(&self) -> Macro {
         let acoes = acoes_de(&self.passos());
         Macro {
@@ -326,7 +323,6 @@ pub fn ligar(ui: &Rc<Ui>) {
 }
 
 impl Ui {
-    /// Refaz a lista de macros com o estado de cada uma e mostra a escolhida.
     pub fn preencher_macros(self: &Rc<Self>, d: &Dados) {
         let p = &self.macros;
         self.pilha.page(&self.pagina_macros).set_visible(d.macros.is_some());

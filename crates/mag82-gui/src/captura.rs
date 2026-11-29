@@ -190,7 +190,7 @@ pub struct Dialogo {
 const CONVITE: &str = "Aperte as teclas agora…";
 
 impl Ui {
-    /// Abre o diálogo de digitar a sequência. `ao_usar` recebe as ações quando o usuário aceita.
+    /// `ao_usar` recebe as ações quando o usuário aceita.
     pub fn abrir_captura(self: &Rc<Self>, ao_usar: impl Fn(&Rc<Ui>, Vec<AcaoMacro>) + 'static) -> Rc<Dialogo> {
         let previa = gtk::Label::builder()
             .label(CONVITE)
@@ -296,7 +296,6 @@ impl Ui {
         d
     }
 
-    /// Uma tecla apertada ou solta dentro do diálogo.
     fn captura_tecla(&self, d: &Dialogo, keycode: u32, pressiona: bool, instante: u32) {
         let Some(codigo) = funcao_da_tecla(keycode).filter(|c| self.macros.serve(*c)) else {
             if pressiona {
@@ -325,7 +324,6 @@ impl Ui {
 }
 
 impl Dialogo {
-    /// A sequência digitada, como ficaria na macro.
     pub fn acoes(&self) -> Vec<AcaoMacro> {
         self.captura.borrow().acoes(self.pausas.is_active())
     }
@@ -377,7 +375,6 @@ pub fn descrever(acoes: &[AcaoMacro], nome: impl Fn(u16) -> String) -> String {
     partes.join("   ")
 }
 
-/// Nome de uma função para a prévia, a partir do nome curto do catálogo.
 pub fn nome_na_previa(codigo: u16) -> String {
     rotulo_longo(&mag82::nome_tecla(codigo))
 }
