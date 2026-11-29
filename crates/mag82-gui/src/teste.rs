@@ -208,6 +208,28 @@ async fn exercitar(ui: &Rc<Ui>, prefixo: &str) {
         lido(W, Campo::RtPress),
         lido(A, Campo::RtPress)
     );
+    // repetir o último ajuste (ponto em 1,2 mm) numa tecla que não estava selecionada
+    let outra: Pos = (2, 1);
+    let ponto_da_outra = lido(outra, Campo::Ponto);
+    ui.selecionar(&[outra]);
+    let na_tela = t.campo(Campo::Ponto).value();
+    ui.aplicar_atuacao();
+    ocioso(ui).await;
+    let sem_editar = lido(outra, Campo::Ponto);
+    let oferece = t.repetir_atu.is_visible() && t.repetir_atu.tooltip_text().is_some_and(|d| d.contains("Ponto de atuação 1,20 mm"));
+    ui.repetir_atuacao();
+    ocioso(ui).await;
+    println!(
+        "repetir o ajuste: a tela mostra o valor da tecla={} aplicar sem editar não muda={} botão oferece={oferece} depois de repetir={}",
+        (na_tela * 1000.0).round() as u16 == ponto_da_outra,
+        sem_editar == ponto_da_outra,
+        lido(outra, Campo::Ponto)
+    );
+    fotografar(ui, prefixo, "teclas", "teclas-repetir-ajuste").await;
+    t.campo(Campo::Ponto).set_value(f64::from(ponto_da_outra) / 1000.0);
+    ui.aplicar_atuacao();
+    ocioso(ui).await;
+    ui.selecionar(&[W, A]);
     t.campo(Campo::ZonaTopo).set_value(3.4);
     t.campo(Campo::ZonaFundo).set_value(3.4);
     ui.aplicar_atuacao();
