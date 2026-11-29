@@ -933,9 +933,25 @@ async fn exercitar(ui: &Rc<Ui>, prefixo: &str) {
             ajustes.ligado,
             ajustes.regras.len(),
             a.quantas_regras(),
-            ajustes.regras.first().map(|r| r.perfil),
+            ajustes.regras.first().map(|r| r.perfil(ajustes.perfil_dos_arquivos)),
             caminho_do_inicio().exists()
         );
+        // regra com arquivo: usa o perfil reservado, que aparece para escolher
+        let arquivo_da_regra = std::env::temp_dir().join(format!("mag82-teste-regra-{}.mag82", std::process::id()));
+        std::fs::write(&arquivo_da_regra, "mag82-configuracao 1\n[funcoes]\n0 1,14 abrir-a-calculadora\n").ok();
+        ui.adicionar_regra_com_arquivo("um-jogo", &arquivo_da_regra);
+        ui.adicionar_regra_com_arquivo("outro-jogo", std::path::Path::new("/nao/existe.mag82"));
+        pausa(300).await;
+        fotografar(ui, prefixo, "disp", "disp-automatico-arquivo").await;
+        let ajustes = Ajustes::ler();
+        println!(
+            "regra com arquivo: regras={} na tela={} usa o perfil reservado={:?} arquivo ruim recusado={}",
+            ajustes.regras.len(),
+            a.quantas_regras(),
+            ajustes.regras.last().map(|r| r.perfil(ajustes.perfil_dos_arquivos)),
+            !ajustes.regras.iter().any(|r| r.programa == "outro-jogo")
+        );
+        std::fs::remove_file(&arquivo_da_regra).ok();
         a.linha.set_enable_expansion(false);
         pausa(300).await;
         println!("troca automática desligada: ajuste={} inicia com a sessão={}", Ajustes::ler().ligado, caminho_do_inicio().exists());

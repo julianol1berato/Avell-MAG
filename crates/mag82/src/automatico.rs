@@ -9,6 +9,7 @@ use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use crate::copia::Copia;
 use crate::{Erro, Resultado, Teclado};
 
 /// De quanto em quanto tempo o vigia confere os programas abertos.
@@ -19,14 +20,47 @@ pub const INTERVALO: Duration = Duration::from_secs(2);
 pub struct Regra {
     /// Nome do programa como aparece em [`programas_abertos`], em minúsculas.
     pub programa: String,
-    pub perfil: u8,
+    pub alvo: Alvo,
 }
 
+/// O que o teclado usa enquanto o programa da regra está aberto.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Alvo {
+    /// Um dos perfis do teclado, a partir de 0.
+    Perfil(u8),
+    /// Uma configuração guardada em arquivo (das que `mag82 exportar` gera). O teclado só tem
+    /// quatro perfis; com arquivos, cada programa pode ter a sua configuração. Ela é gravada no
+    /// perfil reservado para isso ([`Ajustes::perfil_dos_arquivos`]).
+    Arquivo(PathBuf),
+}
+
+impl Regra {
+    /// O perfil em que o teclado fica com esta regra em vigor.
+    pub fn perfil(&self, dos_arquivos: u8) -> u8 {
+        match self.alvo {
+            Alvo::Perfil(perfil) => perfil,
+            Alvo::Arquivo(_) => dos_arquivos,
+        }
+    }
+}
+
+/// O perfil reservado às regras com arquivo quando o usuário não escolhe outro: o último.
+pub const PERFIL_DOS_ARQUIVOS: u8 = 3;
+
 /// As regras ficam em ordem de prioridade.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Ajustes {
     pub ligado: bool,
     pub regras: Vec<Regra>,
+    /// O perfil (a partir de 0) onde as regras com arquivo gravam a configuração. O que houver
+    /// nele é substituído.
+    pub perfil_dos_arquivos: u8,
+}
+
+impl Default for Ajustes {
+    fn default() -> Self {
+        Self { ligado: false, regras: Vec::new(), perfil_dos_arquivos: PERFIL_DOS_ARQUIVOS }
+    }
 }
 
 fn pasta_de_ajustes() -> PathBuf {
@@ -70,7 +104,17 @@ impl Ajustes {
                 let Some((perfil, programa)) = resto.trim().split_once(' ') else { continue };
                 let (Ok(perfil), programa) = (perfil.parse::<u8>(), programa.trim().to_lowercase()) else { continue };
                 if perfil >= 1 && !programa.is_empty() {
-                    ajustes.definir_regra(&programa, perfil - 1);
+                    ajustes.definir_regra(&programa, Alvo::Perfil(perfil - 1));
+                }
+            } else if let Some(resto) = linha.strip_prefix("arquivo ") {
+                // "arquivo PROGRAMA => CAMINHO": os dois podem ter espaços
+                let Some((programa, caminho)) = resto.split_once(" => ") else { continue };
+                if !programa.trim().is_empty() && !caminho.trim().is_empty() {
+                    ajustes.definir_regra(programa, Alvo::Arquivo(PathBuf::from(caminho.trim())));
+                }
+            } else if let Some(valor) = linha.strip_prefix("perfil-dos-arquivos ") {
+                if let Some(perfil) = valor.trim().parse::<u8>().ok().filter(|p| *p >= 1) {
+                    ajustes.perfil_dos_arquivos = perfil - 1;
                 }
             }
         }
@@ -78,21 +122,33 @@ impl Ajustes {
     }
 
     pub fn texto(&self) -> String {
-        let mut s = String::from("# Troca automática de perfil do MAG82: regra PERFIL PROGRAMA, em ordem de prioridade\n");
+        let mut s = String::from(
+            "# Troca automática de perfil do MAG82, em ordem de prioridade:\n\
+             # regra PERFIL PROGRAMA, ou arquivo PROGRAMA => CAMINHO\n",
+        );
         s.push_str(if self.ligado { "ligado sim\n" } else { "ligado nao\n" });
+        s.push_str(&format!("perfil-dos-arquivos {}\n", self.perfil_dos_arquivos + 1));
         for r in &self.regras {
-            s.push_str(&format!("regra {} {}\n", r.perfil + 1, r.programa));
+            match &r.alvo {
+                Alvo::Perfil(perfil) => s.push_str(&format!("regra {} {}\n", perfil + 1, r.programa)),
+                Alvo::Arquivo(caminho) => s.push_str(&format!("arquivo {} => {}\n", r.programa, caminho.display())),
+            }
         }
         s
     }
 
     /// Põe ou troca a regra do programa. Uma regra nova entra no fim da lista.
-    pub fn definir_regra(&mut self, programa: &str, perfil: u8) {
+    pub fn definir_regra(&mut self, programa: &str, alvo: Alvo) {
         let programa = programa.trim().to_lowercase();
         match self.regras.iter_mut().find(|r| r.programa == programa) {
-            Some(regra) => regra.perfil = perfil,
-            None => self.regras.push(Regra { programa, perfil }),
+            Some(regra) => regra.alvo = alvo,
+            None => self.regras.push(Regra { programa, alvo }),
         }
+    }
+
+    /// Verdadeiro se alguma regra usa arquivo, ou seja, se o perfil reservado está em uso.
+    pub fn usa_arquivos(&self) -> bool {
+        self.regras.iter().any(|r| matches!(r.alvo, Alvo::Arquivo(_)))
     }
 
     /// Devolve falso se não havia regra.
@@ -208,54 +264,93 @@ impl Vigia {
     /// Devolve o perfil a pôr, se for o caso; `atual` é o perfil ativo no teclado. Quando o último
     /// programa da lista fecha, volta ao perfil de antes, mas só se o teclado ainda estiver no
     /// perfil que a regra pôs: se o usuário trocou à mão no meio, fica como ele deixou.
-    pub fn decidir(&mut self, regras: &[Regra], abertos: &BTreeSet<String>, atual: u8) -> Option<u8> {
-        let nova = regra_em_vigor(regras, abertos).cloned();
+    pub fn decidir(&mut self, ajustes: &Ajustes, abertos: &BTreeSet<String>, atual: u8) -> Option<u8> {
+        let dos_arquivos = ajustes.perfil_dos_arquivos;
+        let nova = regra_em_vigor(&ajustes.regras, abertos).cloned();
         let antiga = std::mem::replace(&mut self.em_vigor, nova.clone());
         match (antiga, nova) {
             (None, Some(nova)) => {
                 self.anterior = Some(atual);
-                (atual != nova.perfil).then_some(nova.perfil)
+                Some(nova.perfil(dos_arquivos)).filter(|p| *p != atual)
             }
-            (Some(_), Some(nova)) => (atual != nova.perfil).then_some(nova.perfil),
-            (Some(antiga), None) => self.anterior.take().filter(|volta| atual == antiga.perfil && *volta != atual),
+            (Some(_), Some(nova)) => Some(nova.perfil(dos_arquivos)).filter(|p| *p != atual),
+            (Some(antiga), None) => {
+                self.anterior.take().filter(|volta| atual == antiga.perfil(dos_arquivos) && *volta != atual)
+            }
             (None, None) => None,
         }
     }
 
     /// Devolve uma frase quando algo aconteceu. Sem teclado, não decide nada e tenta de novo na
     /// próxima conferência.
-    pub fn conferir(&mut self, regras: &[Regra]) -> Option<String> {
+    pub fn conferir(&mut self, ajustes: &Ajustes) -> Option<String> {
         let abertos = programas_abertos();
-        if !self.mudou(regras, &abertos) {
+        if !self.mudou(&ajustes.regras, &abertos) {
             return None;
         }
         let mut teclado = Teclado::abrir().ok()?;
         let (total, atual) = teclado.perfis().ok()?;
-        let motivo = match regra_em_vigor(regras, &abertos) {
+        let nova = regra_em_vigor(&ajustes.regras, &abertos).cloned();
+        let motivo = match &nova {
             Some(regra) => format!("{} abriu", regra.programa),
             None => "os programas da lista fecharam".to_string(),
         };
-        let alvo = self.decidir(regras, &abertos, atual)?;
-        if alvo >= total {
-            return Some(format!("{motivo}, mas o teclado não tem o perfil {}", alvo + 1));
+        let mut frases = Vec::new();
+        let mut perfil = atual;
+        if let Some(alvo) = self.decidir(ajustes, &abertos, atual) {
+            if alvo >= total {
+                return Some(format!("{motivo}, mas o teclado não tem o perfil {}", alvo + 1));
+            }
+            if let Err(erro) = teclado.definir_perfil(alvo) {
+                return Some(format!("{motivo}, mas a troca de perfil falhou: {erro}"));
+            }
+            perfil = alvo;
+            frases.push(format!("perfil {}", alvo + 1));
         }
-        Some(match teclado.definir_perfil(alvo) {
-            Ok(()) => format!("{motivo}: perfil {}", alvo + 1),
-            Err(erro) => format!("{motivo}, mas a troca de perfil falhou: {erro}"),
-        })
+        // a configuração do arquivo só é gravada com o teclado no perfil reservado a ela
+        if let Some(Regra { alvo: Alvo::Arquivo(caminho), .. }) = &nova {
+            if perfil == ajustes.perfil_dos_arquivos {
+                frases.push(match aplicar_arquivo(&mut teclado, caminho) {
+                    Ok(true) => format!("com a configuração de {}", nome_do_arquivo(caminho)),
+                    Ok(false) => format!("que já estava com a configuração de {}", nome_do_arquivo(caminho)),
+                    Err(erro) => format!("mas a configuração de {} não foi aplicada: {erro}", nome_do_arquivo(caminho)),
+                });
+            }
+        }
+        (!frases.is_empty()).then(|| format!("{motivo}: {}", frases.join(", ")))
     }
 
     /// Ao desligar o recurso com uma regra em vigor, devolve o teclado ao perfil de antes.
-    fn encerrar(&mut self) -> Option<String> {
+    fn encerrar(&mut self, dos_arquivos: u8) -> Option<String> {
         let regra = self.em_vigor.take()?;
         let volta = self.anterior.take()?;
         let mut teclado = Teclado::abrir().ok()?;
         let (_, atual) = teclado.perfis().ok()?;
-        if atual != regra.perfil || volta == atual {
+        if atual != regra.perfil(dos_arquivos) || volta == atual {
             return None;
         }
         teclado.definir_perfil(volta).ok().map(|()| format!("troca automática desligada: perfil {}", volta + 1))
     }
+}
+
+fn nome_do_arquivo(caminho: &Path) -> String {
+    caminho.file_name().map_or_else(|| caminho.display().to_string(), |n| n.to_string_lossy().into_owned())
+}
+
+/// Lê a configuração de um arquivo, conferindo que ele serve para uma regra.
+pub fn ler_arquivo(caminho: &Path) -> Resultado<Copia> {
+    let texto = fs::read_to_string(caminho).map_err(|e| erro_de_arquivo("ler", caminho, e))?;
+    let mut copia = Copia::de_texto(&texto)?;
+    // as cores fixas valem em todos os perfis: uma regra não mexe nelas, ou ao fechar o programa
+    // elas ficariam trocadas também nos outros perfis
+    copia.cores_teclas = None;
+    copia.cores_lateral = None;
+    Ok(copia)
+}
+
+/// Grava no perfil ativo a configuração do arquivo. Devolve falso se o teclado já estava assim.
+fn aplicar_arquivo(teclado: &mut Teclado, caminho: &Path) -> Resultado<bool> {
+    Ok(!ler_arquivo(caminho)?.aplicar(teclado)?.vazio())
 }
 
 /// Garante um vigia só por usuário: a trava vale enquanto o arquivo devolvido existir.
@@ -285,13 +380,13 @@ pub fn vigiar(uma_vez: bool, mut avisar: impl FnMut(&str)) -> Resultado<()> {
             lido_em = mudou_em;
         }
         if !ajustes.ligado {
-            if let Some(frase) = vigia.encerrar() {
+            if let Some(frase) = vigia.encerrar(ajustes.perfil_dos_arquivos) {
                 avisar(&frase);
             }
             avisar("a troca automática de perfil está desligada");
             return Ok(());
         }
-        if let Some(frase) = vigia.conferir(&ajustes.regras) {
+        if let Some(frase) = vigia.conferir(&ajustes) {
             avisar(&frase);
         }
         if uma_vez {
@@ -361,7 +456,14 @@ mod testes {
     use super::*;
 
     fn regras() -> Vec<Regra> {
-        vec![Regra { programa: "cs2".into(), perfil: 1 }, Regra { programa: "blender".into(), perfil: 2 }]
+        vec![
+            Regra { programa: "cs2".into(), alvo: Alvo::Perfil(1) },
+            Regra { programa: "blender".into(), alvo: Alvo::Perfil(2) },
+        ]
+    }
+
+    fn ajustes() -> Ajustes {
+        Ajustes { ligado: true, regras: regras(), ..Ajustes::default() }
     }
 
     fn abertos(nomes: &[&str]) -> BTreeSet<String> {
@@ -370,12 +472,15 @@ mod testes {
 
     #[test]
     fn ajustes_vao_e_voltam() {
-        let mut a = Ajustes { ligado: true, regras: regras() };
-        a.definir_regra("Cities Skylines.exe", 3);
+        let mut a = ajustes();
+        a.definir_regra("Cities Skylines.exe", Alvo::Perfil(3));
+        a.definir_regra("blender", Alvo::Arquivo("/home/eu/meus arquivos/blender.mag82".into()));
+        a.perfil_dos_arquivos = 2;
         assert_eq!(Ajustes::de_texto(&a.texto()), a);
         assert_eq!(a.regras[2].programa, "cities skylines.exe");
-        a.definir_regra("CS2", 0); // troca o perfil, não duplica nem muda de lugar
-        assert_eq!((a.regras.len(), a.regras[0].perfil), (3, 0));
+        assert!(a.usa_arquivos() && a.regras[1].perfil(a.perfil_dos_arquivos) == 2);
+        a.definir_regra("CS2", Alvo::Perfil(0)); // troca o alvo, não duplica nem muda de lugar
+        assert_eq!((a.regras.len(), &a.regras[0].alvo), (3, &Alvo::Perfil(0)));
         assert!(a.remover_regra("blender") && !a.remover_regra("blender"));
         assert_eq!(Ajustes::de_texto("qualquer coisa\nregra 0 x\nregra 9\nregra dois y"), Ajustes::default());
     }
@@ -410,31 +515,59 @@ mod testes {
 
     #[test]
     fn abre_troca_fecha_volta() {
-        let (r, mut v) = (regras(), Vigia::default());
-        assert!(!v.mudou(&r, &abertos(&["firefox"])));
+        let (a, mut v) = (ajustes(), Vigia::default());
+        let r = &a.regras;
+        assert!(!v.mudou(r, &abertos(&["firefox"])));
         // o jogo abre com o teclado no perfil 1 (índice 0): vai para o do jogo
         let com_jogo = abertos(&["firefox", "cs2"]);
-        assert!(v.mudou(&r, &com_jogo));
-        assert_eq!(v.decidir(&r, &com_jogo, 0), Some(1));
-        assert!(!v.mudou(&r, &com_jogo));
+        assert!(v.mudou(r, &com_jogo));
+        assert_eq!(v.decidir(&a, &com_jogo, 0), Some(1));
+        assert!(!v.mudou(r, &com_jogo));
         // abre o segundo da lista: o primeiro tem prioridade, nada muda
-        assert!(!v.mudou(&r, &abertos(&["cs2", "blender"])));
+        assert!(!v.mudou(r, &abertos(&["cs2", "blender"])));
         // o jogo fecha com o outro ainda aberto: passa para o perfil do outro
         let so_blender = abertos(&["blender"]);
-        assert_eq!(v.decidir(&r, &so_blender, 1), Some(2));
+        assert_eq!(v.decidir(&a, &so_blender, 1), Some(2));
         // fecha tudo: volta ao perfil de antes de a primeira regra entrar
-        assert_eq!(v.decidir(&r, &abertos(&[]), 2), Some(0));
-        assert!(!v.mudou(&r, &abertos(&[])));
+        assert_eq!(v.decidir(&a, &abertos(&[]), 2), Some(0));
+        assert!(!v.mudou(r, &abertos(&[])));
     }
 
     #[test]
     fn respeita_a_troca_feita_a_mao() {
-        let (r, mut v) = (regras(), Vigia::default());
-        assert_eq!(v.decidir(&r, &abertos(&["cs2"]), 0), Some(1));
+        let (a, mut v) = (ajustes(), Vigia::default());
+        assert_eq!(v.decidir(&a, &abertos(&["cs2"]), 0), Some(1));
         // com o jogo aberto, o usuário foi à mão para o perfil 4: ao fechar, fica onde ele deixou
-        assert_eq!(v.decidir(&r, &abertos(&[]), 3), None);
+        assert_eq!(v.decidir(&a, &abertos(&[]), 3), None);
         // o teclado já estava no perfil do programa: não há o que trocar, nem para onde voltar
-        assert_eq!(v.decidir(&r, &abertos(&["cs2"]), 1), None);
-        assert_eq!(v.decidir(&r, &abertos(&[]), 1), None);
+        assert_eq!(v.decidir(&a, &abertos(&["cs2"]), 1), None);
+        assert_eq!(v.decidir(&a, &abertos(&[]), 1), None);
+    }
+
+    #[test]
+    fn regra_com_arquivo_usa_o_perfil_reservado() {
+        let mut a = ajustes();
+        a.definir_regra("jogo", Alvo::Arquivo("/tmp/jogo.mag82".into()));
+        let mut v = Vigia::default();
+        // o jogo abre com o teclado no perfil 1: vai para o perfil reservado aos arquivos (o 4)
+        assert_eq!(v.decidir(&a, &abertos(&["jogo"]), 0), Some(PERFIL_DOS_ARQUIVOS));
+        // fecha: volta ao de antes
+        assert_eq!(v.decidir(&a, &abertos(&[]), PERFIL_DOS_ARQUIVOS), Some(0));
+        // trocando o perfil reservado, a regra o acompanha
+        a.perfil_dos_arquivos = 1;
+        assert_eq!(v.decidir(&a, &abertos(&["jogo"]), 0), Some(1));
+    }
+
+    #[test]
+    fn o_arquivo_de_uma_regra_nao_mexe_nas_cores_fixas() {
+        let pasta = std::env::temp_dir().join(format!("mag82-regra-{}", std::process::id()));
+        fs::create_dir_all(&pasta).unwrap();
+        let arquivo = pasta.join("jogo.mag82");
+        fs::write(&arquivo, "mag82-configuracao 1\n[funcoes]\n0 1,14 a\n[cores-teclas]\n0,0 ff0000\n[cores-lateral]\n1 00ff00\n").unwrap();
+        let copia = ler_arquivo(&arquivo).unwrap();
+        assert!(copia.funcoes.is_some() && copia.cores_teclas.is_none() && copia.cores_lateral.is_none());
+        fs::write(&arquivo, "isto não é uma configuração").unwrap();
+        assert!(ler_arquivo(&arquivo).is_err() && ler_arquivo(&pasta.join("nao-existe.mag82")).is_err());
+        fs::remove_dir_all(&pasta).ok();
     }
 }

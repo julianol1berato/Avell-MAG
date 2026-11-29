@@ -6,10 +6,13 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use adw::prelude::*;
-use mag82::automatico::{self, Ajustes};
+use gtk::gio;
+use mag82::automatico::{self, Ajustes, Alvo};
 
 use crate::ui::Ui;
 
+/// Última opção da lista de perfis de uma regra nova: em vez de um perfil, um arquivo.
+const OPCAO_ARQUIVO: &str = "Um arquivo de configuração…";
 const DESLIGADO: &str = "Desligado: nada do programa roda em segundo plano";
 const LIGADO: &str = "Ligado: um vigia confere os programas abertos a cada dois segundos, mesmo com esta janela fechada";
 
@@ -21,6 +24,9 @@ pub struct PainelAuto {
     pub programa: gtk::DropDown,
     pub perfil: gtk::DropDown,
     nova: adw::ActionRow,
+    /// O perfil em que as regras com arquivo gravam; só aparece quando há alguma.
+    reservado: adw::ActionRow,
+    pub dos_arquivos: gtk::DropDown,
     atualizar: gtk::Button,
     adicionar: gtk::Button,
 }
@@ -57,7 +63,24 @@ impl PainelAuto {
         let nova = adw::ActionRow::builder().title("Nova regra").build();
         nova.add_suffix(&caixa);
         linha.add_row(&nova);
-        Self { linha, regras: RefCell::new(Vec::new()), nomes: RefCell::new(Vec::new()), programa, perfil, nova, atualizar, adicionar }
+        let dos_arquivos = gtk::DropDown::builder().valign(gtk::Align::Center).build();
+        let reservado = adw::ActionRow::builder()
+            .title("Perfil das regras com arquivo")
+            .subtitle("A configuração do arquivo é gravada neste perfil quando o programa abre: o que houver nele é substituído")
+            .build();
+        reservado.add_suffix(&dos_arquivos);
+        Self {
+            linha,
+            regras: RefCell::new(Vec::new()),
+            nomes: RefCell::new(Vec::new()),
+            programa,
+            perfil,
+            nova,
+            reservado,
+            dos_arquivos,
+            atualizar,
+            adicionar,
+        }
     }
 
     pub fn ler_programas(&self) {
@@ -91,6 +114,15 @@ pub fn ligar(ui: &Rc<Ui>) {
     });
     let ui2 = ui.clone();
     p.adicionar.connect_clicked(move |_| ui2.adicionar_regra());
+    let ui2 = ui.clone();
+    p.dos_arquivos.connect_selected_notify(move |lista| {
+        if ui2.carregando.get() {
+            return;
+        }
+        let mut ajustes = Ajustes::ler();
+        ajustes.perfil_dos_arquivos = lista.selected() as u8;
+        ui2.guardar_regras(&ajustes, "Perfil das regras com arquivo alterado");
+    });
 }
 
 impl Ui {
@@ -99,9 +131,14 @@ impl Ui {
         let ajustes = Ajustes::ler();
         let nomes_ref: Vec<&str> = perfis.iter().map(String::as_str).collect();
         let escolhido = p.perfil.selected();
-        p.perfil.set_model(Some(&gtk::StringList::new(&nomes_ref)));
-        p.perfil.set_selected(if (escolhido as usize) < perfis.len() { escolhido } else { 0 });
-        self.silencioso(|| p.linha.set_enable_expansion(ajustes.ligado));
+        let com_arquivo: Vec<&str> = nomes_ref.iter().copied().chain([OPCAO_ARQUIVO]).collect();
+        p.perfil.set_model(Some(&gtk::StringList::new(&com_arquivo)));
+        p.perfil.set_selected(if (escolhido as usize) <= perfis.len() { escolhido } else { 0 });
+        self.silencioso(|| {
+            p.linha.set_enable_expansion(ajustes.ligado);
+            p.dos_arquivos.set_model(Some(&gtk::StringList::new(&nomes_ref)));
+            p.dos_arquivos.set_selected(u32::from(ajustes.perfil_dos_arquivos).min(perfis.len().saturating_sub(1) as u32));
+        });
         p.linha.set_subtitle(if ajustes.ligado { LIGADO } else { DESLIGADO });
         if p.nomes.borrow().is_empty() {
             p.ler_programas();
@@ -109,11 +146,24 @@ impl Ui {
         for antiga in p.regras.borrow_mut().drain(..) {
             p.linha.remove(&antiga);
         }
-        // as regras ficam acima da linha de criar: ela sai e volta para o fim
+        // as regras ficam acima das linhas de ajuste: elas saem e voltam para o fim
+        if p.reservado.parent().is_some() {
+            p.linha.remove(&p.reservado);
+        }
         p.linha.remove(&p.nova);
+        let nome_do_perfil = |indice: u8| {
+            perfis.get(indice as usize).cloned().unwrap_or_else(|| format!("Perfil {} (o teclado não tem)", indice + 1))
+        };
         for regra in &ajustes.regras {
-            let perfil = perfis.get(regra.perfil as usize).cloned().unwrap_or_else(|| format!("Perfil {} (o teclado não tem)", regra.perfil + 1));
-            let linha = adw::ActionRow::builder().title(&regra.programa).subtitle(format!("Enquanto estiver aberto, o teclado usa: {perfil}")).build();
+            let usa = match &regra.alvo {
+                Alvo::Perfil(perfil) => nome_do_perfil(*perfil),
+                Alvo::Arquivo(caminho) => format!(
+                    "a configuração de {}, gravada em {}",
+                    caminho.file_name().map_or_else(|| caminho.display().to_string(), |n| n.to_string_lossy().into_owned()),
+                    nome_do_perfil(ajustes.perfil_dos_arquivos)
+                ),
+            };
+            let linha = adw::ActionRow::builder().title(&regra.programa).subtitle(format!("Enquanto estiver aberto, o teclado usa: {usa}")).build();
             let tirar = gtk::Button::builder()
                 .icon_name("window-close-symbolic")
                 .css_classes(["flat"])
@@ -125,6 +175,9 @@ impl Ui {
             linha.add_suffix(&tirar);
             p.linha.add_row(&linha);
             p.regras.borrow_mut().push(linha);
+        }
+        if ajustes.usa_arquivos() {
+            p.linha.add_row(&p.reservado);
         }
         p.linha.add_row(&p.nova);
     }
@@ -154,9 +207,39 @@ impl Ui {
             self.avisar_erro("Abra o programa ou o jogo e clique em atualizar para ele aparecer na lista");
             return;
         };
+        let escolhido = p.perfil.selected() as usize;
+        if escolhido >= self.perfis_conhecidos().len() {
+            return self.escolher_arquivo_da_regra(programa);
+        }
         let mut ajustes = Ajustes::ler();
-        ajustes.definir_regra(&programa, p.perfil.selected() as u8);
+        ajustes.definir_regra(&programa, Alvo::Perfil(escolhido as u8));
         self.guardar_regras(&ajustes, &format!("Regra guardada para {programa}"));
+    }
+
+    fn escolher_arquivo_da_regra(self: &Rc<Self>, programa: String) {
+        let filtro = gtk::FileFilter::new();
+        filtro.set_name(Some("Configuração do MAG82"));
+        filtro.add_pattern("*.mag82");
+        let filtros = gio::ListStore::new::<gtk::FileFilter>();
+        filtros.append(&filtro);
+        let dialogo = gtk::FileDialog::builder().title("Configuração para este programa").filters(&filtros).modal(true).build();
+        let ui = self.clone();
+        dialogo.open(Some(&self.janela), gio::Cancellable::NONE, move |escolha| {
+            if let Some(caminho) = escolha.ok().and_then(|arquivo| arquivo.path()) {
+                ui.adicionar_regra_com_arquivo(&programa, &caminho);
+            }
+        });
+    }
+
+    /// Cria a regra que usa um arquivo de configuração; o arquivo é lido antes, para um engano
+    /// aparecer agora e não quando o programa abrir.
+    pub fn adicionar_regra_com_arquivo(self: &Rc<Self>, programa: &str, caminho: &std::path::Path) {
+        if let Err(erro) = automatico::ler_arquivo(caminho) {
+            return self.avisar_erro(&format!("Esse arquivo não serve para uma regra: {erro}"));
+        }
+        let mut ajustes = Ajustes::ler();
+        ajustes.definir_regra(programa, Alvo::Arquivo(caminho.to_path_buf()));
+        self.guardar_regras(&ajustes, &format!("Regra guardada para {programa}, com a configuração do arquivo"));
     }
 
     fn remover_regra(self: &Rc<Self>, programa: &str) {
@@ -165,7 +248,7 @@ impl Ui {
         self.guardar_regras(&ajustes, &format!("Regra de {programa} removida"));
     }
 
-    fn guardar_regras(self: &Rc<Self>, ajustes: &Ajustes, aviso: &str) {
+    pub(crate) fn guardar_regras(self: &Rc<Self>, ajustes: &Ajustes, aviso: &str) {
         match ajustes.salvar() {
             Ok(()) => self.avisar(aviso),
             Err(erro) => self.avisar_erro(&erro.to_string()),

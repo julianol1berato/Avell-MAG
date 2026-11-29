@@ -29,11 +29,23 @@ enum AcaoAutomatica {
     /// Desliga o recurso: o vigia para e deixa de iniciar com a sessão
     Desligar,
     /// Põe ou troca a regra de um programa (ex.: mag82 automatico regra 2 cs2)
+    ///
+    /// No lugar do número do perfil pode ir um arquivo de configuração, dos que "mag82 exportar"
+    /// gera (ex.: mag82 automatico regra cs2.mag82 cs2). Assim cada programa tem a sua
+    /// configuração, sem o limite dos quatro perfis: ela é gravada no perfil reservado aos
+    /// arquivos quando o programa abre. As cores fixas do arquivo não entram.
     Regra {
-        /// Número do perfil, a partir de 1
-        perfil: u8,
+        /// Número do perfil, a partir de 1, ou o caminho de um arquivo de configuração
+        alvo: String,
         /// Nome do programa, como em "mag82 automatico abertos"
         programa: Vec<String>,
+    },
+    /// Mostra ou escolhe o perfil em que as regras com arquivo gravam a configuração
+    ///
+    /// O que houver nesse perfil é substituído. De fábrica é o último (4).
+    PerfilDosArquivos {
+        /// Número do perfil, a partir de 1
+        perfil: Option<u8>,
     },
     /// Tira a regra de um programa
     Remover { programa: Vec<String> },
@@ -533,13 +545,33 @@ fn executar(args: Args) -> Resultado<()> {
                 automatico::ligar(false, &automatico::linha_de_comando())?;
                 ajustes.ligado = false;
             }
-            Some(AcaoAutomatica::Regra { perfil, programa }) => {
+            Some(AcaoAutomatica::Regra { alvo, programa }) => {
                 let programa = programa.join(" ");
-                if perfil == 0 || programa.trim().is_empty() {
-                    return invalido("informe o perfil (a partir de 1) e o programa, ex.: mag82 automatico regra 2 cs2");
+                if programa.trim().is_empty() {
+                    return invalido("informe o perfil (ou o arquivo) e o programa, ex.: mag82 automatico regra 2 cs2");
                 }
-                ajustes.definir_regra(&programa, perfil - 1);
+                let alvo = match alvo.parse::<u8>() {
+                    Ok(0) => return invalido("os perfis são numerados a partir de 1"),
+                    Ok(perfil) => automatico::Alvo::Perfil(perfil - 1),
+                    Err(_) => {
+                        // o arquivo é lido agora, para um engano aparecer já, e não quando o programa abrir
+                        let caminho = std::fs::canonicalize(&alvo)
+                            .map_err(|e| Erro::Invalido(format!("não foi possível abrir o arquivo {alvo}: {e}")))?;
+                        automatico::ler_arquivo(&caminho)?;
+                        automatico::Alvo::Arquivo(caminho)
+                    }
+                };
+                ajustes.definir_regra(&programa, alvo);
                 ajustes.salvar()?;
+            }
+            Some(AcaoAutomatica::PerfilDosArquivos { perfil }) => {
+                if let Some(perfil) = perfil {
+                    if perfil == 0 {
+                        return invalido("os perfis são numerados a partir de 1");
+                    }
+                    ajustes.perfil_dos_arquivos = perfil - 1;
+                    ajustes.salvar()?;
+                }
             }
             Some(AcaoAutomatica::Remover { programa }) => {
                 let programa = programa.join(" ");
@@ -556,13 +588,19 @@ fn executar(args: Args) -> Resultado<()> {
         }
         let abertos = automatico::programas_abertos();
         let em_vigor = automatico::regra_em_vigor(&ajustes.regras, &abertos).cloned();
+        if ajustes.usa_arquivos() {
+            println!("perfil das regras com arquivo: {} (o que houver nele é substituído)", ajustes.perfil_dos_arquivos + 1);
+        }
         for regra in &ajustes.regras {
             let estado = match (abertos.contains(&regra.programa), em_vigor.as_ref() == Some(regra)) {
                 (true, true) => "  (aberto: é a regra em vigor)",
                 (true, false) => "  (aberto)",
                 _ => "",
             };
-            println!("perfil {}: {}{estado}", regra.perfil + 1, regra.programa);
+            match &regra.alvo {
+                automatico::Alvo::Perfil(perfil) => println!("perfil {}: {}{estado}", perfil + 1, regra.programa),
+                automatico::Alvo::Arquivo(caminho) => println!("arquivo {}: {}{estado}", caminho.display(), regra.programa),
+            }
         }
         return Ok(());
     }

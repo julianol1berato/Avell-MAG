@@ -5,6 +5,7 @@ publicado fica em "Próxima versão". Como as versões são decididas: [docs/ver
 
 ## Próxima versão
 
+- Troca automática: uma regra pode usar um arquivo de configuração no lugar de um perfil, então cada programa pode ter a sua, sem o limite dos quatro perfis do teclado.
 - Calibração: o texto de abertura do diálogo não aparece mais todo selecionado.
 - Atuação: o botão "Repetir o último ajuste" aplica em outras teclas o valor que você acabou de gravar, sem digitar de novo.
 ## 0.2.0 - 2026-11-29

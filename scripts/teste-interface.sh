@@ -86,6 +86,7 @@ confere "predefinição avançada 2: tecla certa=true montada igual=true"
 confere "predefinições: nada gravado=true"
 # troca automática de perfil: os ajustes e o início com a sessão acompanham o interruptor
 confere "troca automática ligada: ajuste=true regras=1 na tela=1 perfil da regra=Some(1) inicia com a sessão=true"
+confere "regra com arquivo: regras=2 na tela=2 usa o perfil reservado=Some(3) arquivo ruim recusado=true"
 confere "troca automática desligada: ajuste=false inicia com a sessão=false"
 # cópia da configuração: exporta, importa um arquivo editado, desfaz e recusa o que não conhece
 confere "exportação: arquivo com as seções=true"
