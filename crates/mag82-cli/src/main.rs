@@ -40,6 +40,14 @@ enum AcaoAutomatica {
         /// Nome do programa, como em "mag82 automatico abertos"
         programa: Vec<String>,
     },
+    /// Faz as regras valerem só com a janela do programa em foco (on), ou enquanto ele estiver aberto (off)
+    ///
+    /// Com on, o teclado volta ao perfil de antes quando você passa para outra janela. Só
+    /// funciona em sessões X11, com o xprop instalado; no Wayland vale o programa aberto.
+    Foco {
+        #[arg(value_enum)]
+        estado: Chave,
+    },
     /// Mostra ou escolhe o perfil em que as regras com arquivo gravam a configuração
     ///
     /// O que houver nesse perfil é substituído. De fábrica é o último (4).
@@ -572,6 +580,10 @@ fn executar(args: Args) -> Resultado<()> {
                 ajustes.salvar()?;
             }
             Some(AcaoAutomatica::PerfilDosArquivos { perfil: None }) => {}
+            Some(AcaoAutomatica::Foco { estado }) => {
+                ajustes.so_em_foco = matches!(estado, Chave::On);
+                ajustes.salvar()?;
+            }
             Some(AcaoAutomatica::Remover { programa }) => {
                 let programa = programa.join(" ");
                 if !ajustes.remover_regra(&programa) {
@@ -582,16 +594,25 @@ fn executar(args: Args) -> Resultado<()> {
             None => {}
         }
         println!("troca automática de perfil: {}", if ajustes.ligado { "ligada" } else { "desligada" });
+        match (ajustes.so_em_foco, automatico::foco_disponivel()) {
+            (false, _) => println!("as regras valem enquanto o programa está aberto"),
+            (true, true) => println!("as regras valem só com a janela do programa em foco"),
+            (true, false) => println!(
+                "as regras valem enquanto o programa está aberto: nesta sessão não dá para saber a janela em foco \
+                 (é preciso X11 e o xprop)"
+            ),
+        }
         if ajustes.regras.is_empty() {
             println!("nenhuma regra (crie uma com: mag82 automatico regra PERFIL PROGRAMA)");
         }
-        let abertos = automatico::programas_abertos();
+        let abertos = automatico::programas_que_contam(&ajustes);
         let em_vigor = automatico::regra_em_vigor(&ajustes.regras, &abertos).cloned();
         if ajustes.usa_arquivos() {
             println!("perfil das regras com arquivo: {} (o que houver nele é substituído)", ajustes.perfil_dos_arquivos + 1);
         }
         for regra in &ajustes.regras {
             let estado = match (abertos.contains(&regra.programa), em_vigor.as_ref() == Some(regra)) {
+                (true, true) if ajustes.so_em_foco => "  (em foco: é a regra em vigor)",
                 (true, true) => "  (aberto: é a regra em vigor)",
                 (true, false) => "  (aberto)",
                 _ => "",

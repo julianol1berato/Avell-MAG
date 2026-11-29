@@ -7,9 +7,8 @@ O que falta fazer ou conferir. O que já foi decidido como "fica assim" está no
 A ordem vem do levantamento em [docs/pesquisa-de-uso.md](docs/pesquisa-de-uso.md): o que usuários
 de teclados magnéticos mais pedem e o programa ainda não tem.
 
-- [ ] Troca automática de perfil pela janela em foco, e não só pelo programa aberto. Hoje a regra
-      vale enquanto o programa está rodando, o que funciona igual no X11 e no Wayland; pelo foco,
-      só o X11 tem uma forma geral de saber.
+- [ ] Troca automática pela janela em foco no Wayland. No X11 já funciona, pelo `xprop`; no Wayland
+      não há forma geral de saber a janela ativa (cada ambiente tem a sua, quando tem).
 - [ ] Regra da troca automática com arquivo: as cores fixas do arquivo não são aplicadas, porque
       valem em todos os perfis e ficariam trocadas depois de o programa fechar. Para aplicá-las,
       o vigia teria de guardar as de antes e devolvê-las ao fechar.

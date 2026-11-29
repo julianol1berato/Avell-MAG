@@ -55,11 +55,14 @@ pub struct Ajustes {
     /// O perfil (a partir de 0) onde as regras com arquivo gravam a configuração. O que houver
     /// nele é substituído.
     pub perfil_dos_arquivos: u8,
+    /// A regra só vale enquanto a janela do programa está em foco, e não o tempo todo em que ele
+    /// está aberto. Só funciona onde dá para saber a janela ativa (ver [`foco_disponivel`]).
+    pub so_em_foco: bool,
 }
 
 impl Default for Ajustes {
     fn default() -> Self {
-        Self { ligado: false, regras: Vec::new(), perfil_dos_arquivos: PERFIL_DOS_ARQUIVOS }
+        Self { ligado: false, regras: Vec::new(), perfil_dos_arquivos: PERFIL_DOS_ARQUIVOS, so_em_foco: false }
     }
 }
 
@@ -99,6 +102,8 @@ impl Ajustes {
         for linha in texto.lines().map(str::trim) {
             if let Some(valor) = linha.strip_prefix("ligado ") {
                 ajustes.ligado = valor.trim() == "sim";
+            } else if let Some(valor) = linha.strip_prefix("so-em-foco ") {
+                ajustes.so_em_foco = valor.trim() == "sim";
             } else if let Some(resto) = linha.strip_prefix("regra ") {
                 // o nome do programa vai até o fim da linha: pode ter espaços
                 let Some((perfil, programa)) = resto.trim().split_once(' ') else { continue };
@@ -127,6 +132,7 @@ impl Ajustes {
              # regra PERFIL PROGRAMA, ou arquivo PROGRAMA => CAMINHO\n",
         );
         s.push_str(if self.ligado { "ligado sim\n" } else { "ligado nao\n" });
+        s.push_str(if self.so_em_foco { "so-em-foco sim\n" } else { "so-em-foco nao\n" });
         s.push_str(&format!("perfil-dos-arquivos {}\n", self.perfil_dos_arquivos + 1));
         for r in &self.regras {
             match &r.alvo {
@@ -241,6 +247,57 @@ pub fn programas_para_escolher() -> Vec<String> {
     nomes.into_iter().collect()
 }
 
+// ---------- janela em foco ----------
+
+/// Verdadeiro se dá para saber qual janela está em foco: numa sessão X11, com o `xprop`
+/// instalado. No Wayland não há forma geral de um programa perguntar isso.
+pub fn foco_disponivel() -> bool {
+    let wayland = std::env::var("XDG_SESSION_TYPE").is_ok_and(|s| s == "wayland");
+    !wayland && std::env::var_os("DISPLAY").is_some_and(|d| !d.is_empty()) && xprop(&["-version"]).is_some()
+}
+
+fn xprop(args: &[&str]) -> Option<String> {
+    let saida = std::process::Command::new("xprop").args(args).stderr(std::process::Stdio::null()).output().ok()?;
+    saida.status.success().then(|| String::from_utf8_lossy(&saida.stdout).into_owned())
+}
+
+/// O número da janela ativa na resposta de `xprop -root _NET_ACTIVE_WINDOW`; 0 é "nenhuma".
+fn janela_ativa(resposta: &str) -> Option<u64> {
+    let hexa = resposta.split("0x").nth(1)?.split(|c: char| !c.is_ascii_hexdigit()).next()?;
+    u64::from_str_radix(hexa, 16).ok()
+}
+
+/// O processo dono da janela, na resposta de `xprop -id … _NET_WM_PID`.
+fn processo_da_janela(resposta: &str) -> Option<u32> {
+    resposta.split('=').nth(1)?.trim().parse().ok()
+}
+
+/// Os nomes do programa cuja janela está em foco agora. Conjunto vazio se nenhuma janela está em
+/// foco, ou se ela não diz de que processo é; `None` se não dá para saber (ver [`foco_disponivel`]).
+pub fn programa_em_foco() -> Option<BTreeSet<String>> {
+    if !foco_disponivel() {
+        return None;
+    }
+    let janela = janela_ativa(&xprop(&["-root", "_NET_ACTIVE_WINDOW"])?)?;
+    if janela == 0 {
+        return Some(BTreeSet::new());
+    }
+    let processo = xprop(&["-id", &format!("{janela:#x}"), "_NET_WM_PID"]).and_then(|r| processo_da_janela(&r));
+    Some(match processo {
+        Some(pid) => nomes_do_processo(Path::new(&format!("/proc/{pid}"))).into_iter().collect(),
+        None => BTreeSet::new(),
+    })
+}
+
+/// Os programas que contam para as regras agora: o da janela em foco, se o usuário pediu assim e
+/// dá para saber; senão, todos os abertos.
+pub fn programas_que_contam(ajustes: &Ajustes) -> BTreeSet<String> {
+    match ajustes.so_em_foco.then(programa_em_foco).flatten() {
+        Some(em_foco) => em_foco,
+        None => programas_abertos(),
+    }
+}
+
 /// A regra que vale agora: a primeira da lista cujo programa está aberto.
 pub fn regra_em_vigor<'a>(regras: &'a [Regra], abertos: &BTreeSet<String>) -> Option<&'a Regra> {
     regras.iter().find(|r| abertos.contains(&r.programa))
@@ -284,7 +341,7 @@ impl Vigia {
     /// Devolve uma frase quando algo aconteceu. Sem teclado, não decide nada e tenta de novo na
     /// próxima conferência.
     pub fn conferir(&mut self, ajustes: &Ajustes) -> Option<String> {
-        let abertos = programas_abertos();
+        let abertos = programas_que_contam(ajustes);
         if !self.mudou(&ajustes.regras, &abertos) {
             return None;
         }
@@ -292,7 +349,9 @@ impl Vigia {
         let (total, atual) = teclado.perfis().ok()?;
         let nova = regra_em_vigor(&ajustes.regras, &abertos).cloned();
         let motivo = match &nova {
+            Some(regra) if ajustes.so_em_foco => format!("{} em foco", regra.programa),
             Some(regra) => format!("{} abriu", regra.programa),
+            None if ajustes.so_em_foco => "nenhum programa da lista em foco".to_string(),
             None => "os programas da lista fecharam".to_string(),
         };
         let mut frases = Vec::new();
@@ -476,6 +535,7 @@ mod testes {
         a.definir_regra("Cities Skylines.exe", Alvo::Perfil(3));
         a.definir_regra("blender", Alvo::Arquivo("/home/eu/meus arquivos/blender.mag82".into()));
         a.perfil_dos_arquivos = 2;
+        a.so_em_foco = true;
         assert_eq!(Ajustes::de_texto(&a.texto()), a);
         assert_eq!(a.regras[2].programa, "cities skylines.exe");
         assert!(a.usa_arquivos() && a.regras[1].perfil(a.perfil_dos_arquivos) == 2);
@@ -542,6 +602,17 @@ mod testes {
         // o teclado já estava no perfil do programa: não há o que trocar, nem para onde voltar
         assert_eq!(v.decidir(&a, &abertos(&["cs2"]), 1), None);
         assert_eq!(v.decidir(&a, &abertos(&[]), 1), None);
+    }
+
+    #[test]
+    fn le_a_janela_em_foco_do_xprop() {
+        assert_eq!(janela_ativa("_NET_ACTIVE_WINDOW(WINDOW): window id # 0x3000001, 0x0\n"), Some(0x3000001));
+        assert_eq!(janela_ativa("_NET_ACTIVE_WINDOW(WINDOW): window id # 0x0\n"), Some(0));
+        assert_eq!(janela_ativa("_NET_ACTIVE_WINDOW:  no such atom on any window.\n"), None);
+        assert_eq!(processo_da_janela("_NET_WM_PID(CARDINAL) = 5936\n"), Some(5936));
+        assert_eq!(processo_da_janela("_NET_WM_PID:  not found.\n"), None);
+        // com o ajuste desligado, contam todos os programas abertos, haja ou não como saber o foco
+        assert!(!programas_que_contam(&Ajustes::default()).is_empty());
     }
 
     #[test]
