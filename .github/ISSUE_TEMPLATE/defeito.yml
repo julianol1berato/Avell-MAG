@@ -1,7 +1,7 @@
 name: Defeito
 description: Algo não funciona como a tela ou a documentação dizem
 title: "[Defeito]: "
-labels: ["defeito"]
+labels: ["bug"]
 body:
   - type: dropdown
     id: area

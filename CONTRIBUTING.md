@@ -191,7 +191,7 @@ Os pacotes gerados ficam anexados à execução, para quem quiser baixar e testa
 Três automações cuidam do que é mecânico, sem aprovar nem reprovar nada:
 
 - **Triagem e roadmap** ([`issues.yml`](.github/workflows/issues.yml)): toda issue aberta ou
-  editada recebe o responsável, o tipo (defeito, melhoria ou tarefa), a área, a versão afetada e
+  editada recebe o responsável, o tipo (`bug`, `enhancement` ou `task`), a área, a versão afetada e
   o marco da próxima versão, e a issue fixada do roadmap é reescrita com o andamento de cada
   versão. Os mesmos roteiros rodam à mão: `scripts/triar-issue.py NUMERO` e `scripts/roadmap.py`.
 - **Comentário no pull request** ([`pr-comentario.yml`](.github/workflows/pr-comentario.yml)): um

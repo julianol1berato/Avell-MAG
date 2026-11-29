@@ -1,7 +1,7 @@
 name: Melhoria
 description: Um recurso novo ou algo que poderia funcionar melhor
 title: "[Melhoria]: "
-labels: ["melhoria"]
+labels: ["enhancement"]
 body:
   - type: dropdown
     id: area

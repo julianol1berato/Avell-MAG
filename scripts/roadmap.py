@@ -12,7 +12,8 @@ import re
 import subprocess
 import sys
 
-TIPOS = [("defeito", "Defeitos"), ("melhoria", "Melhorias"), ("tarefa", "Tarefas internas")]
+TIPOS = [("bug", "Defeitos"), ("enhancement", "Melhorias"), ("task", "Tarefas internas")]
+AREAS = {"keys": "teclas", "lighting": "iluminação", "macros": "macros", "profiles": "perfis e cópia", "device": "dispositivo", "install": "instalação", "cli": "linha de comando"}
 FORA = {"versão", "roadmap"}
 TITULO = "Roadmap: o que vem em cada versão"
 
@@ -37,8 +38,9 @@ def barra(feitas, total):
 
 def linha(issue):
     etiquetas = [e["name"] for e in issue["labels"]]
-    area = next((e.removeprefix("área: ") for e in etiquetas if e.startswith("área: ")), None)
-    afeta = next((e.removeprefix("afeta: ") for e in etiquetas if e.startswith("afeta: ")), None)
+    area = next((e.removeprefix("area: ") for e in etiquetas if e.startswith("area: ")), None)
+    area = AREAS.get(area, area)
+    afeta = next((e.removeprefix("affects: ") for e in etiquetas if e.startswith("affects: ")), None)
     notas = [n for n in (area, f"afeta a {afeta}" if afeta else None) if n]
     caixa = "x" if issue["state"] == "closed" else " "
     titulo = re.sub(r"^\[[^\]]+\]:\s*", "", issue["title"])

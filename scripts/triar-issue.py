@@ -11,18 +11,20 @@ import re
 import subprocess
 import sys
 
-TIPOS = {"defeito": "d73a4a", "melhoria": "0e8a16", "tarefa": "6e7781"}
-SEM_TIPO = "sem classificação"
-# o que o formulário oferece no campo "Área" -> etiqueta
+# As etiquetas ficam em inglês, como o GitHub as traz; o que se mostra a quem lê é em português.
+TIPOS = {"bug": "defeito", "enhancement": "melhoria", "task": "tarefa interna"}
+SEM_TIPO = "needs triage"
+# o que o formulário oferece no campo "Área" -> (etiqueta, nome mostrado)
 AREAS = {
-    "teclas": "área: teclas",
-    "iluminação": "área: luz",
-    "macros": "área: macros",
-    "perfis": "área: perfis",
-    "dispositivo": "área: dispositivo",
-    "instalação": "área: instalação",
-    "linha de comando": "área: linha de comando",
+    "teclas": ("area: keys", "teclas"),
+    "iluminação": ("area: lighting", "iluminação"),
+    "macros": ("area: macros", "macros"),
+    "perfis": ("area: profiles", "perfis e cópia"),
+    "dispositivo": ("area: device", "dispositivo"),
+    "instalação": ("area: install", "instalação e atualização"),
+    "linha de comando": ("area: cli", "linha de comando"),
 }
+NOME_DA_AREA = dict(AREAS.values())
 FORA_DA_TRIAGEM = {"versão", "roadmap"}
 MARCA = "<!-- mag82-triagem -->"
 
@@ -71,22 +73,23 @@ def main():
     tipo = next((t for t in TIPOS if t in etiquetas), None)
     if tipo is None:
         por.append(SEM_TIPO)
-        feito.append("**Tipo:** não foi possível classificar; o mantenedor escolhe entre defeito, melhoria e tarefa")
+        feito.append("**Tipo:** não foi possível classificar; o mantenedor escolhe entre `bug`, `enhancement` e `task`")
     else:
         if SEM_TIPO in etiquetas:
             tirar.append(SEM_TIPO)
-        feito.append(f"**Tipo:** {tipo}")
+        feito.append(f"**Tipo:** {TIPOS[tipo]} (`{tipo}`)")
 
-    area = next((etq for chave, etq in AREAS.items() if campo(corpo, "Área").lower().startswith(chave)), None)
-    area_atual = sorted(e for e in etiquetas if e.startswith("área: "))
+    area = next((etq for chave, (etq, _) in AREAS.items() if campo(corpo, "Área").lower().startswith(chave)), None)
+    area_atual = sorted(e for e in etiquetas if e.startswith("area: "))
     if area and area not in etiquetas:
         por.append(area)
     if area or area_atual:
-        feito.append(f"**Área:** {(area or area_atual[0]).removeprefix('área: ')}")
+        etq = area or area_atual[0]
+        feito.append(f"**Área:** {NOME_DA_AREA.get(etq, etq.removeprefix('area: '))} (`{etq}`)")
 
-    afetada = versao(campo(corpo, "Versão do programa")) if tipo == "defeito" else None
+    afetada = versao(campo(corpo, "Versão do programa")) if tipo == "bug" else None
     if afetada:
-        etq = f"afeta: {afetada}"
+        etq = f"affects: {afetada}"
         if etq not in etiquetas:
             por.append(etq)
         feito.append(f"**Versão afetada:** {afetada}")
@@ -121,7 +124,7 @@ def main():
     existentes = {e["name"] for e in gh(f"repos/{repo}/labels?per_page=100")}
     for etq in por:
         if etq not in existentes:
-            cor = "fbca04" if etq == SEM_TIPO else "1d76db" if etq.startswith("área: ") else "c5def5"
+            cor = "fbca04" if etq == SEM_TIPO else "1d76db" if etq.startswith("area: ") else "c5def5"
             gh(f"repos/{repo}/labels", "-f", f"name={etq}", "-f", f"color={cor}")
     if por:
         gh(f"repos/{repo}/issues/{numero}/labels", "--input", "-", entrada=json.dumps({"labels": por}))
