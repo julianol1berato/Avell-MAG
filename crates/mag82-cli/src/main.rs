@@ -564,15 +564,14 @@ fn executar(args: Args) -> Resultado<()> {
                 ajustes.definir_regra(&programa, alvo);
                 ajustes.salvar()?;
             }
-            Some(AcaoAutomatica::PerfilDosArquivos { perfil }) => {
-                if let Some(perfil) = perfil {
-                    if perfil == 0 {
-                        return invalido("os perfis são numerados a partir de 1");
-                    }
-                    ajustes.perfil_dos_arquivos = perfil - 1;
-                    ajustes.salvar()?;
+            Some(AcaoAutomatica::PerfilDosArquivos { perfil: Some(perfil) }) => {
+                if perfil == 0 {
+                    return invalido("os perfis são numerados a partir de 1");
                 }
+                ajustes.perfil_dos_arquivos = perfil - 1;
+                ajustes.salvar()?;
             }
+            Some(AcaoAutomatica::PerfilDosArquivos { perfil: None }) => {}
             Some(AcaoAutomatica::Remover { programa }) => {
                 let programa = programa.join(" ");
                 if !ajustes.remover_regra(&programa) {
