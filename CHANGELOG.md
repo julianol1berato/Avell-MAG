@@ -5,7 +5,8 @@ publicado fica em "Próxima versão". Como as versões são decididas: [docs/ver
 
 ## Próxima versão
 
-- Limpeza interna: menos comentários no código, sem mudança no que o programa faz.
+## 0.2.0 - 2026-11-29
+
 - Cópia da configuração: o perfil inteiro pode ser salvo num arquivo e trazido de volta, com conferência do que muda antes de gravar e opção de desfazer (Dispositivo → Cópia da configuração, ou `mag82 exportar` e `mag82 importar`).
 - Predefinições nos pares e nas teclas avançadas: SOCD em A/D ou W/S, Caps Lock que é Esc no toque e Ctrl ao segurar, W que anda sem segurar ou corre ao apertar até o fundo.
 - Macros: os passos podem ser digitados. Um diálogo capta as teclas apertadas e soltas, com as pausas se você quiser, e elas entram na lista para conferir antes de gravar.
@@ -13,8 +14,6 @@ publicado fica em "Próxima versão". Como as versões são decididas: [docs/ver
 - Troca automática de perfil: o teclado muda de perfil quando um programa ou jogo da sua lista abre e volta quando ele fecha (Dispositivo → Perfil, ou `mag82 automatico`). Vem desligada. A lista para escolher mostra um nome por programa aberto.
 - As cores fixas valem em todos os perfis, e o programa agora diz isso: na tela, na confirmação da importação e no arquivo da cópia, onde elas têm seções próprias, separadas das luzes do perfil.
 - Com a luz das teclas ou da lateral desligada, gravar uma cor fixa apagava as outras cores fixas, e a cópia da configuração saía sem elas. Agora o programa enxerga as cores fixas mesmo com a luz desligada.
-- O teclado simulado guarda a configuração de cada perfil em separado, e o autoteste passa a cobrir a cópia de um perfil para outro.
-- Todo pull request passa a trazer o comprovante de que foi testado no computador do autor, conferido pela esteira, e as versões passam a sair por objetivo (docs/versoes.md).
 
 ## 0.1.6 - 2026-11-28
 
