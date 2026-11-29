@@ -51,21 +51,15 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - name: A mudança tem nota para quem usa?
+      - name: A mudança está no CHANGELOG.md?
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           mudou="$(git diff --name-only "$BASE"...HEAD)"
           echo "$mudou"
-          # uma versão sendo preparada troca as notas pelo CHANGELOG
-          if echo "$mudou" | grep -q "^CHANGELOG.md$"; then echo "versão sendo preparada"; exit 0; fi
           if ! echo "$mudou" | grep -q -E "^(crates|packaging|data|udev)/"; then echo "não mexe no programa: não precisa de nota"; exit 0; fi
-          novas="$(git diff --name-only --diff-filter=A "$BASE"...HEAD -- novidades/ | grep '\.md$' || true)"
-          if [ -z "$novas" ]; then
-            echo "::error::A mudança mexe no programa e não tem nota. Crie novidades/<nome-curto>.md com uma linha começando por novo:, mudou:, corrigido: ou interno:"
+          if ! echo "$mudou" | grep -q "^CHANGELOG.md$"; then
+            echo "::error::A mudança mexe no programa e não está no CHANGELOG.md. Acrescente um tópico em \"Próxima versão\"."
             exit 1
           fi
-          for nota in $novas; do
-            grep -q -i -E "^(novo|mudou|corrigido|interno): .+" "$nota" || { echo "::error file=$nota::A nota precisa de uma linha começando por novo:, mudou:, corrigido: ou interno:"; exit 1; }
-          done
-          echo "nota(s): $novas"
+          echo "CHANGELOG.md atualizado"

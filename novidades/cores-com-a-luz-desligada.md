@@ -1,1 +1,0 @@
-corrigido: Com a luz das teclas ou da lateral desligada, gravar uma cor fixa apagava as outras cores fixas, e a cópia da configuração saía sem elas. Agora o programa enxerga as cores fixas mesmo com a luz desligada.

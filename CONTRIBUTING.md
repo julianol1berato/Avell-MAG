@@ -125,8 +125,8 @@ Um pull request só é olhado quando traz a prova de que foi testado. O que se e
    uma conferência no autoteste da interface quando a mudança aparece na tela. Correção de
    defeito vem com o teste que falhava antes dela.
 
-5. **Deixe a nota de novidade** em `novidades/nome-curto.md`, se mexeu no programa (o formato está
-   em [docs/versoes.md](docs/versoes.md)).
+5. **Acrescente um tópico ao [CHANGELOG.md](CHANGELOG.md)**, em "Próxima versão", se mexeu no
+   programa: uma linha começando por hífen, dizendo o que muda para quem usa.
 
 O formulário do pull request já traz esses itens. Pull request sem comprovante válido, ou sem
 dizer o que foi e o que não foi testado, volta para o autor sem revisão.
@@ -169,7 +169,7 @@ Dois fluxos rodam em todo pull request.
 | Etapa | O que confere |
 |---|---|
 | **Comprovante de teste local** | A descrição traz o comprovante do `scripts/verificar.sh`, e ele é do mesmo código que foi enviado |
-| **Nota de novidade** | Mudança que mexe no programa traz a sua nota em `novidades/` |
+| **Nota de novidade** | Mudança que mexe no programa acrescenta o seu tópico ao `CHANGELOG.md` |
 
 **[`ci.yml`](.github/workflows/ci.yml)** repete os testes numa máquina limpa e monta os pacotes:
 
