@@ -101,6 +101,8 @@ Não diga que algo funciona sem ter rodado. Diga com a mesma clareza o que você
   [CHANGELOG.md](CHANGELOG.md), uma linha com hífen, escrita para quem usa.
 - **Declare o uso de IA** no campo próprio do formulário, dizendo em quê. Quem assina o pull
   request leu, entende e responde pelo que está enviando.
+- Se a mudança resolve uma issue, escreva `Closes #123` na descrição, assim, em inglês: é a
+  palavra que o GitHub reconhece para fechar a issue sozinho no merge.
 - Atualize o `README.md` e o `TODO.md` quando a mudança os afeta.
 - Mensagem de commit em português, dizendo o que mudou e por quê.
 
