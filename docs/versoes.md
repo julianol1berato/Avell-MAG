@@ -32,7 +32,9 @@ seguinte.
 ## Critérios para publicar
 
 Uma versão só é publicada quando todos estes itens estão cumpridos. A lista vira uma issue,
-aberta pelo modelo "Publicar uma versão", e é marcada item a item:
+aberta pelo formulário "Publicar uma versão", e é marcada item a item. A esteira comenta nessa
+issue o que consegue conferir sozinha e refaz a conta quando a issue é editada ou quando alguém
+comenta `/conferir`:
 
 1. **O marco está fechado:** todas as issues e pull requests dele foram concluídos ou movidos, com
    o motivo, para o marco seguinte.
