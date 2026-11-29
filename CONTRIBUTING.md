@@ -8,10 +8,10 @@ Mantenedor: Juliano Liberato ([9level.com.br](https://9level.com.br) ·
 
 ## Antes de começar
 
-- **Problema ou ideia:** abra uma [issue](https://github.com/julianol1berato/Avell-MAG/issues).
-  Para problemas, informe a distribuição, a versão do programa (`mag82 --version`), o firmware
-  (`mag82 dispositivo`) e o passo a passo. Se envolver calibração, anexe
-  `~/.local/state/mag82/calibracao.log`.
+- **Problema ou ideia:** abra uma
+  [issue](https://github.com/julianol1berato/Avell-MAG/issues/new/choose) pelo formulário de
+  Defeito ou de Ideia. O de defeito pede a distribuição, a versão do programa
+  (`mag82 --version`), o firmware (`mag82 dispositivo`) e o passo a passo.
 - **Mudança grande:** combine antes numa issue, para não gastar tempo em algo que não vai entrar.
 - **Mudança pequena** (correção, texto, um item do [TODO.md](TODO.md)): pode mandar direto o
   pull request.
@@ -182,6 +182,16 @@ Dois fluxos rodam em todo pull request.
 O teste de fumaça confere que o programa roda sem root, que a linha de comando responde, que a
 janela abre sem teclado e com o teclado simulado e que nada é criado fora da pasta do usuário.
 Os pacotes gerados ficam anexados à execução, para quem quiser baixar e testar.
+
+Duas automações só explicam, sem aprovar nem reprovar:
+
+- **Comentário no pull request** ([`pr-comentario.yml`](.github/workflows/pr-comentario.yml)): um
+  comentário, sempre o mesmo, diz o que falta para o pull request poder ser revisado e se
+  atualiza a cada commit ou edição da descrição.
+- **Relatório da versão** ([`versao-relatorio.yml`](.github/workflows/versao-relatorio.yml)): na
+  issue de "Publicar a versão", comenta o que dá para conferir sozinho (o marco, a esteira da
+  `main`, o `CHANGELOG.md`, o número nos arquivos e o andamento da lista). O mesmo relatório sai
+  na tela com `scripts/relatorio-da-versao.sh NUMERO`.
 
 A esteira é a segunda opinião. Ela não substitui o teste de quem fez a mudança, e por isso exige
 o comprovante dele.

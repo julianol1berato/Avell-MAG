@@ -1,0 +1,68 @@
+name: Comentário no pull request
+
+# Deixa no pull request um comentário, sempre o mesmo, dizendo o que falta para ele poder ser
+# revisado: o comprovante do teste local e o tópico no CHANGELOG.md. As conferências que
+# aprovam ou reprovam ficam em pr.yml; aqui é só a explicação para quem enviou.
+#
+# Roda com a versão deste arquivo que está em main e não baixa nem executa o código do pull
+# request: tudo é lido pela API. Por isso pode ter permissão de escrever o comentário mesmo em
+# pull request vindo de um fork.
+on:
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: comentario-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  comentar:
+    name: Explicar o que falta
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Conferir e comentar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMERO: ${{ github.event.pull_request.number }}
+        run: |
+          R="$GITHUB_REPOSITORY"
+          commit="$(gh api "repos/$R/pulls/$NUMERO" --jq .head.sha)"
+          arvore="$(gh api "repos/$R/git/commits/$commit" --jq .tree.sha)"
+          descricao="$(gh api "repos/$R/pulls/$NUMERO" --jq '.body // ""')"
+          arquivos="$(gh api --paginate "repos/$R/pulls/$NUMERO/files" --jq '.[].filename')"
+
+          if ! printf '%s' "$descricao" | grep -q "COMPROVANTE DE VERIFICAÇÃO"; then
+            comprovante="❌ **Comprovante de teste local:** a descrição não traz o comprovante. Rode \`scripts/verificar.sh\` no seu computador, depois do último commit, e cole o resultado na descrição."
+          elif ! printf '%s' "$descricao" | grep -q -F "código: $arvore"; then
+            comprovante="❌ **Comprovante de teste local:** o comprovante na descrição é de outro código. Depois do último commit (\`${commit:0:7}\`), rode \`scripts/verificar.sh\` de novo e troque o comprovante."
+          else
+            comprovante="✅ **Comprovante de teste local:** confere com o código enviado (\`${commit:0:7}\`)."
+          fi
+
+          if ! printf '%s\n' "$arquivos" | grep -q -E "^(crates|packaging|data|udev)/"; then
+            nota="✅ **Nota de novidade:** a mudança não mexe no programa, então não precisa de tópico no \`CHANGELOG.md\`."
+          elif printf '%s\n' "$arquivos" | grep -q "^CHANGELOG.md$"; then
+            nota="✅ **Nota de novidade:** o \`CHANGELOG.md\` foi atualizado."
+          else
+            nota="❌ **Nota de novidade:** a mudança mexe no programa e não está no \`CHANGELOG.md\`. Acrescente um tópico em \"Próxima versão\", dizendo o que muda para quem usa."
+          fi
+
+          if printf '%s\n%s' "$comprovante" "$nota" | grep -q "❌"; then
+            situacao="**Ainda não está pronto para revisão.** Resolva os itens marcados com ❌; este comentário se atualiza sozinho."
+          else
+            situacao="**Pronto para revisão**, quando o restante da esteira (testes e pacotes) terminar verde."
+          fi
+
+          marca="<!-- mag82-conferencia-do-pull-request -->"
+          corpo="$(printf '%s\n## O que a esteira conferiu neste pull request\n\n%s\n\n%s\n\n%s\n\nO caminho completo está no [guia de contribuição](https://github.com/%s/blob/main/CONTRIBUTING.md#antes-de-pedir-o-merge).\n' "$marca" "$comprovante" "$nota" "$situacao" "$R")"
+          existente="$(gh api --paginate "repos/$R/issues/$NUMERO/comments" --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marca\"))) | .id" | head -1)"
+          if [ -n "$existente" ]; then
+            gh api -X PATCH "repos/$R/issues/comments/$existente" -f body="$corpo" --jq .html_url
+          else
+            gh api "repos/$R/issues/$NUMERO/comments" -f body="$corpo" --jq .html_url
+          fi

@@ -1,0 +1,41 @@
+name: Relatório da versão
+
+# Numa issue de "Publicar a versão" (etiqueta "versão"), comenta o que dá para conferir sozinho:
+# o marco, a esteira da main, o CHANGELOG.md, o número nos arquivos e o andamento da lista.
+# Refaz a conta quando a issue é editada e quando alguém comenta /conferir. Só lê e comenta:
+# não cria tag nem publica nada.
+on:
+  issues:
+    types: [opened, edited, labeled, milestoned, demilestoned]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  issues: write
+  actions: read
+
+concurrency:
+  group: relatorio-da-versao-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  relatorio:
+    name: Conferir a issue da versão
+    if: >-
+      !github.event.issue.pull_request &&
+      github.event.issue.state == 'open' &&
+      contains(github.event.issue.labels.*.name, 'versão') &&
+      (github.event_name == 'issues' || startsWith(github.event.comment.body, '/conferir'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      # o roteiro e os arquivos lidos são os da main, nunca os de um pull request
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Escrever o relatório na issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMERO: ${{ github.event.issue.number }}
+        run: scripts/relatorio-da-versao.sh "$NUMERO" --comentar

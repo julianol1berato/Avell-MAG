@@ -1,0 +1,62 @@
+name: Defeito
+description: Algo não funciona como a tela ou a documentação dizem
+title: "[Defeito]: "
+labels: ["defeito"]
+body:
+  - type: textarea
+    id: o-que-acontece
+    attributes:
+      label: O que acontece
+      description: E o que você esperava que acontecesse.
+    validations:
+      required: true
+  - type: textarea
+    id: como-repetir
+    attributes:
+      label: Como repetir
+      description: O passo a passo, do começo, até o defeito aparecer.
+      placeholder: |
+        1. Abri o MAG82 e fui em Teclas
+        2. Selecionei a tecla W
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: versao
+    attributes:
+      label: Versão do programa
+      description: O que `mag82 --version` mostra.
+      placeholder: mag82 0.1.6
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware do teclado
+      description: A linha "firmware" de `mag82 dispositivo`.
+      placeholder: 0.0.2.0
+    validations:
+      required: true
+  - type: input
+    id: sistema
+    attributes:
+      label: Distribuição e versão
+      placeholder: Ubuntu 26.04, Fedora 44…
+    validations:
+      required: true
+  - type: dropdown
+    id: sessao
+    attributes:
+      label: Sessão
+      options:
+        - Wayland
+        - X11
+        - Não sei
+    validations:
+      required: true
+  - type: textarea
+    id: registro
+    attributes:
+      label: Registro
+      description: Se envolver calibração, cole o conteúdo de `~/.local/state/mag82/calibracao.log`.
+      render: text
