@@ -8,6 +8,12 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
+
+# Uma execução por pull request: a mais nova substitui a que ainda estiver rodando.
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   comprovante:
@@ -19,8 +25,12 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
       - name: O comprovante é deste código?
         env:
-          DESCRICAO: ${{ github.event.pull_request.body }}
+          GH_TOKEN: ${{ github.token }}
+          NUMERO: ${{ github.event.pull_request.number }}
         run: |
+          # a descrição é lida agora, e não a que veio com o evento: refazer esta etapa depois de
+          # corrigir a descrição vale
+          DESCRICAO="$(gh pr view "$NUMERO" --repo "$GITHUB_REPOSITORY" --json body --jq .body)"
           arvore="$(git rev-parse 'HEAD^{tree}')"
           echo "código enviado: $arvore"
           if ! printf '%s' "$DESCRICAO" | grep -q "COMPROVANTE DE VERIFICAÇÃO"; then
@@ -44,7 +54,6 @@ jobs:
       - name: A mudança tem nota para quem usa?
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
-          DESCRICAO: ${{ github.event.pull_request.body }}
         run: |
           mudou="$(git diff --name-only "$BASE"...HEAD)"
           echo "$mudou"
