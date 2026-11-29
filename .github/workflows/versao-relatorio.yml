@@ -1,6 +1,6 @@
 name: Relatório da versão
 
-# Numa issue de "Publicar a versão" (etiqueta "versão"), comenta o que dá para conferir sozinho:
+# Numa issue de "Publicar a versão" (etiqueta "release"), comenta o que dá para conferir sozinho:
 # o marco, a esteira da main, o CHANGELOG.md, o número nos arquivos e o andamento da lista.
 # Refaz a conta quando a issue é editada e quando alguém comenta /conferir. Só lê e comenta:
 # não cria tag nem publica nada.
@@ -25,7 +25,7 @@ jobs:
     if: >-
       !github.event.issue.pull_request &&
       github.event.issue.state == 'open' &&
-      contains(github.event.issue.labels.*.name, 'versão') &&
+      contains(github.event.issue.labels.*.name, 'release') &&
       (github.event_name == 'issues' || startsWith(github.event.comment.body, '/conferir'))
     runs-on: ubuntu-24.04
     timeout-minutes: 3

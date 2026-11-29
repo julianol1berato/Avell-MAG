@@ -1,7 +1,7 @@
 name: Publicar uma versão
 description: Lista de conferência do mantenedor antes de criar a tag
 title: "Publicar a versão 0.X.0"
-labels: ["versão"]
+labels: ["release"]
 body:
   - type: markdown
     attributes:

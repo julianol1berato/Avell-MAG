@@ -25,7 +25,7 @@ AREAS = {
     "linha de comando": ("area: cli", "linha de comando"),
 }
 NOME_DA_AREA = dict(AREAS.values())
-FORA_DA_TRIAGEM = {"versão", "roadmap"}
+FORA_DA_TRIAGEM = {"release", "roadmap"}
 MARCA = "<!-- mag82-triagem -->"
 
 
