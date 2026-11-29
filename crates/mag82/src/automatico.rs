@@ -116,18 +116,46 @@ fn nome_do_caminho(caminho: &str) -> Option<String> {
     (!nome.is_empty()).then_some(nome)
 }
 
-/// Os nomes pelos quais um processo é conhecido: o que ele se dá e o do executável.
+/// Programas que só rodam outro: o nome que interessa é o do que eles estão rodando.
+const INTERPRETADORES: [&str; 9] = ["python", "python3", "bash", "sh", "node", "perl", "ruby", "java", "wine"];
+
+fn interpretador(nome: &str) -> bool {
+    INTERPRETADORES.iter().any(|i| nome == *i || nome.strip_prefix(i).is_some_and(|resto| resto.starts_with(['.', '-', '6']) || resto.chars().all(|c| c.is_ascii_digit())))
+}
+
+/// Os nomes pelos quais um processo é conhecido, o principal primeiro.
+///
+/// O principal é o do executável. Dois casos pedem outro: um jogo do Windows, que roda dentro
+/// do Wine e se distingue pelo `.exe` da linha de comando; e um programa em script, que roda
+/// dentro de um interpretador e se distingue pelo nome do script.
+///
+/// A linha de comando não serve de nome por si só: navegadores reescrevem a deles numa frase
+/// inteira ("chrome --type=renderer --lang=…"), e só o que vem antes do primeiro espaço é nome.
 fn nomes_do_processo(pasta: &Path) -> Vec<String> {
-    let mut nomes = Vec::new();
-    // o primeiro argumento da linha de comando: é o que distingue um jogo do Windows do "wine" que o roda
-    if let Ok(bruto) = fs::read(pasta.join("cmdline")) {
-        let primeiro = bruto.split(|b| *b == 0).next().unwrap_or_default();
-        nomes.extend(nome_do_caminho(&String::from_utf8_lossy(primeiro)));
+    let executavel = fs::read_link(pasta.join("exe")).ok().and_then(|d| nome_do_caminho(&d.to_string_lossy().replace(" (deleted)", "")));
+    let bruto = fs::read(pasta.join("cmdline")).unwrap_or_default();
+    let argumentos: Vec<String> = bruto.split(|b| *b == 0).filter(|a| !a.is_empty()).map(|a| String::from_utf8_lossy(a).into_owned()).collect();
+    nomes_de(executavel, &argumentos)
+}
+
+fn nomes_de(executavel: Option<String>, argumentos: &[String]) -> Vec<String> {
+    let primeiro = argumentos.first().map(String::as_str).unwrap_or_default();
+    // um ".exe" pode ter espaço no nome; fora disso, o nome acaba no primeiro espaço
+    let do_comando = match primeiro.to_lowercase().find(".exe") {
+        Some(fim) => nome_do_caminho(&primeiro[..fim + 4]),
+        None => nome_do_caminho(primeiro.split(' ').next().unwrap_or_default()),
+    };
+    let do_script = argumentos.iter().skip(1).find(|a| !a.starts_with('-')).and_then(|a| nome_do_caminho(a));
+    let roda_outro = executavel.as_deref().is_some_and(interpretador);
+
+    let mut nomes: Vec<String> = Vec::new();
+    let windows = do_comando.clone().filter(|n| n.ends_with(".exe"));
+    let script = do_script.filter(|_| roda_outro);
+    for nome in [windows, script, executavel, do_comando].into_iter().flatten() {
+        if !nomes.contains(&nome) {
+            nomes.push(nome);
+        }
     }
-    if let Ok(destino) = fs::read_link(pasta.join("exe")) {
-        nomes.extend(nome_do_caminho(&destino.to_string_lossy().replace(" (deleted)", "")));
-    }
-    nomes.dedup();
     nomes
 }
 
@@ -366,6 +394,25 @@ mod testes {
         assert_eq!((a.regras.len(), a.regras[0].perfil), (3, 0));
         assert!(a.remover_regra("blender") && !a.remover_regra("blender"));
         assert_eq!(Ajustes::de_texto("qualquer coisa\nregra 0 x\nregra 9\nregra dois y"), Ajustes::default());
+    }
+
+    #[test]
+    fn um_nome_por_programa() {
+        let nomes = |exe: &str, args: &[&str]| nomes_de(nome_do_caminho(exe), &args.iter().map(|a| a.to_string()).collect::<Vec<_>>());
+        // o navegador reescreve a linha de comando dos processos internos numa frase só
+        let renderizador = "/opt/google/chrome/chrome --type=renderer --lang=pt-br --num-raster-threads=4";
+        assert_eq!(nomes("/opt/google/chrome/chrome", &[renderizador]), ["chrome"]);
+        assert_eq!(nomes("/opt/google/chrome/chrome", &["/opt/google/chrome/chrome", "https://exemplo"]), ["chrome"]);
+        // jogo do Windows: o nome é o do .exe, mesmo com espaço, e o Wine continua valendo
+        assert_eq!(nomes("/usr/bin/wine64-preloader", &[r"Z:\jogos\Cities Skylines.exe", "-janela"]), ["cities skylines.exe", "wine64-preloader"]);
+        // programa em script: o nome é o do script, e o do interpretador continua valendo
+        assert_eq!(nomes("/usr/bin/python3.13", &["/usr/bin/python3", "/usr/bin/terminator"]), ["terminator", "python3.13", "python3"]);
+        assert_eq!(nomes("/usr/bin/bash", &["bash", "-c", "meu-jogo.sh"]), ["meu-jogo.sh", "bash"]);
+        // um interpretador sem script (um terminal aberto) é só ele mesmo
+        assert_eq!(nomes("/usr/bin/bash", &["bash"]), ["bash"]);
+        // programa comum com argumentos não vira o nome do argumento
+        assert_eq!(nomes("/usr/bin/mousepad", &["mousepad", "notas.txt"]), ["mousepad"]);
+        assert!(interpretador("python3.13") && interpretador("wine64-preloader") && !interpretador("shotcut") && !interpretador("nodejs-app"));
     }
 
     #[test]
