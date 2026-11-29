@@ -245,8 +245,9 @@ Os ajustes ficam em `~/.config/mag82/perfil-automatico`, e o início com a sess�
 
 Em **Dispositivo → Cópia da configuração**, **Exportar** salva num arquivo tudo o que o perfil
 ativo tem: atuação e Rapid Trigger de cada tecla, o que cada tecla envia (sozinha e com Fn), teclas
-avançadas, macros, efeitos de luz, paletas e cores fixas das teclas e da faixa lateral. Ficam de
-fora o nome do perfil, a taxa de resposta e a calibração, que não são do perfil.
+avançadas, macros, efeitos de luz e paletas. Leva também as cores fixas das teclas e da faixa
+lateral, que não são do perfil: o teclado guarda um conjunto só, que vale em todos. Ficam de fora o
+nome do perfil, a taxa de resposta e a calibração.
 
 **Importar** lê um arquivo desses e mostra o que muda antes de gravar. Só o que for diferente é
 gravado, no perfil que estiver ativo, e no fim o programa relê o teclado para conferir que ficou
@@ -254,10 +255,13 @@ igual ao arquivo. A configuração de antes fica guardada em
 `~/.local/state/mag82/antes-da-ultima-importacao.mag82`, e o aviso de "Configuração importada" tem
 um botão **Desfazer**.
 
-Para copiar de um perfil para outro: exporte, troque de perfil e importe.
+Para copiar de um perfil para outro: exporte, troque de perfil e importe. Como as cores fixas
+valem em todos os perfis, importar um arquivo com outras cores fixas muda as de todos; a tela de
+confirmação avisa. Para não mexer nelas, apague do arquivo as seções `[cores-teclas]` e
+`[cores-lateral]`.
 
 O arquivo é texto simples e pode ser editado. Ele é dividido em seções (`[atuacao]`, `[funcoes]`,
-`[avancadas]`, `[macros]`, `[luz-teclas]`, `[luz-lateral]`): cada seção presente vale por inteiro, e
+`[avancadas]`, `[macros]`, `[luz-teclas]`, `[luz-lateral]`, `[cores-teclas]`, `[cores-lateral]`): cada seção presente vale por inteiro, e
 uma seção apagada deixa aquela parte do teclado como está. Um arquivo só com `[luz-teclas]`, por
 exemplo, muda só a luz das teclas. O programa só grava funções que conhece: um arquivo que peça
 outra coisa é recusado antes de qualquer gravação.

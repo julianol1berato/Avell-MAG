@@ -34,7 +34,7 @@ impl PainelDisp {
 
         let g_perfil = adw::PreferencesGroup::builder()
             .title("Perfil")
-            .description("Cada perfil guarda um conjunto completo de ajustes; troque pelo seletor no topo da janela")
+            .description("Cada perfil guarda as suas teclas, macros e efeitos de luz; as cores fixas valem em todos. Troque pelo seletor no topo da janela")
             .build();
         let nome_perfil = adw::EntryRow::builder().title("Nome do perfil ativo").show_apply_button(true).build();
         g_perfil.add(&nome_perfil);
@@ -43,7 +43,7 @@ impl PainelDisp {
 
         let g_copia = adw::PreferencesGroup::builder()
             .title("Cópia da configuração")
-            .description("Do perfil ativo: atuação, funções das teclas, atalhos com Fn, teclas avançadas, macros, luzes e cores fixas")
+            .description("Do perfil ativo: atuação, funções das teclas, atalhos com Fn, teclas avançadas, macros e luzes. Leva também as cores fixas, que valem em todos os perfis")
             .build();
         let exportar = gtk::Button::builder().label("Exportar…").valign(gtk::Align::Center).build();
         let linha_exportar = adw::ActionRow::builder()

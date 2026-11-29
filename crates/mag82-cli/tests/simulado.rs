@@ -184,7 +184,7 @@ fn exporta_e_importa() {
     let caminho = arquivo.to_str().unwrap();
     assert!(ok(&["exportar", caminho]).contains("configuração salva"));
     let original = std::fs::read_to_string(&arquivo).unwrap();
-    for secao in ["[atuacao]", "[funcoes]", "[avancadas]", "[macros]", "[luz-teclas]", "[luz-lateral]"] {
+    for secao in ["[atuacao]", "[funcoes]", "[avancadas]", "[macros]", "[luz-teclas]", "[luz-lateral]", "[cores-teclas]", "[cores-lateral]"] {
         assert!(original.contains(secao), "falta {secao}:\n{original}");
     }
     // o mesmo teclado, o mesmo arquivo: nada a gravar
@@ -204,7 +204,7 @@ fn exporta_e_importa() {
         editado.push_str(&nova);
         editado.push('\n');
     }
-    editado.push_str("fixa 3 ff0000\n"); // a última seção é a da luz lateral
+    editado.push_str("3 ff0000\n"); // a última seção é a das cores fixas da lateral
     std::fs::write(&arquivo, &editado).unwrap();
     let texto = ok(&["importar", caminho, "--simular"]);
     assert!(texto.contains("mudaria:") && !texto.contains("importada"), "{texto}");
@@ -216,7 +216,7 @@ fn exporta_e_importa() {
         "1 macro",
         "luz das teclas (efeito, brilho ou paleta)",
         "luz lateral (efeito, brilho ou paleta)",
-        "cor fixa de 1 LED da lateral",
+        "cor fixa de 1 LED da lateral, que vale em todos os perfis",
         "configuração anterior guardada em",
         "configuração importada e conferida",
     ] {
@@ -290,16 +290,18 @@ fn cores_fixas_com_a_luz_desligada() {
         if linha.starts_with('[') {
             secao = linha;
         }
-        if linha.starts_with("fixa ") {
+        // as cores que o simulado traz saem; entram outras, com as duas luzes desligadas
+        let de_cores = secao.starts_with("[cores-");
+        if de_cores && !linha.starts_with('[') && !linha.starts_with('#') && !linha.is_empty() {
             continue;
         }
         texto.push_str(if linha == "ligada sim" { "ligada nao" } else { linha });
         texto.push('\n');
-        if linha.starts_with("paleta ") && secao == "[luz-teclas]" {
-            texto.push_str("fixa 3,7 00ff00\nfixa 0,0 ff0000\n");
+        if linha == "[cores-teclas]" {
+            texto.push_str("3,7 00ff00\n0,0 ff0000\n");
         }
-        if linha.starts_with("paleta ") && secao == "[luz-lateral]" {
-            texto.push_str("fixa 5 0000ff\n");
+        if linha == "[cores-lateral]" {
+            texto.push_str("5 0000ff\n");
         }
     }
     std::fs::write(&arquivo, texto).unwrap();
