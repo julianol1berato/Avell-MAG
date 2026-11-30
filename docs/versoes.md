@@ -68,7 +68,13 @@ git tag v0.2.0 && git push origin v0.2.0
 ```
 
 A esteira confere que a tag bate com o número nos arquivos e com o `CHANGELOG.md`, gera os
-pacotes, testa a instalação e publica a versão com as novidades tiradas do `CHANGELOG.md`.
+pacotes, testa a instalação e publica a versão com as novidades tiradas do `CHANGELOG.md`. Em
+seguida, o fluxo [`repositorio.yml`](../.github/workflows/repositorio.yml) refaz o repositório de
+pacotes (APT e DNF), assinado, com todas as versões, e o publica no GitHub Pages.
+
+A chave que assina os pacotes fica com o mantenedor e, para a esteira, no segredo
+`CHAVE_DOS_PACOTES`. A parte pública está em `packaging/chave-publica.asc`. Se a chave for
+trocada, quem já adicionou o repositório precisa baixar a nova.
 
 ## O CHANGELOG.md
 

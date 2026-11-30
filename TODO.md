@@ -12,8 +12,6 @@ de teclados magnéticos mais pedem e o programa ainda não tem.
 - [ ] Regra da troca automática com arquivo: as cores fixas do arquivo não são aplicadas, porque
       valem em todos os perfis e ficariam trocadas depois de o programa fechar. Para aplicá-las,
       o vigia teria de guardar as de antes e devolvê-las ao fechar.
-- [ ] Repositório APT/DNF assinado, para o próprio sistema trazer as versões novas sem o programa
-      precisar baixar nada.
 
 ## Falta conferir
 
