@@ -156,15 +156,32 @@ A janela se ajusta ao espaço que tiver:
 
 ## Instalação
 
-Baixe o pacote na [página de versões](https://github.com/julianol1berato/Avell-MAG/releases) e
-instale com dois cliques, ou pelo terminal:
+Há dois caminhos. Em qualquer um, depois é só procurar por **MAG82** no menu.
+
+**Pelo repositório de pacotes** (as versões novas chegam com as atualizações do sistema):
+
+```sh
+# Ubuntu, Debian, Mint, Pop!_OS
+sudo curl -fsSL -o /usr/share/keyrings/mag82.gpg https://julianol1berato.github.io/Avell-MAG/chave.gpg
+sudo curl -fsSL -o /etc/apt/sources.list.d/mag82.sources https://julianol1berato.github.io/Avell-MAG/mag82.sources
+sudo apt update && sudo apt install mag82
+
+# Fedora
+sudo curl -fsSL -o /etc/yum.repos.d/mag82.repo https://julianol1berato.github.io/Avell-MAG/mag82.repo
+sudo dnf install mag82
+```
+
+Os pacotes e os índices do repositório são assinados. A impressão digital da chave é
+`A399 3B47 166A DB84 C3A0 B9D1 D79F 801A 7675 5C55`, e a chave pública está também em
+[`packaging/chave-publica.asc`](packaging/chave-publica.asc).
+
+**Baixando o pacote** na [página de versões](https://github.com/julianol1berato/Avell-MAG/releases),
+com dois cliques ou pelo terminal:
 
 ```sh
 sudo apt install ./mag82_*.deb     # Ubuntu, Debian, Mint, Pop!_OS
 sudo dnf install ./mag82-*.rpm     # Fedora
 ```
-
-Depois é só procurar por **MAG82** no menu.
 
 Duas coisas que vale saber:
 
@@ -196,7 +213,8 @@ A regra udev é o único passo que pede senha, e só na primeira vez.
 
 ## Atualizações
 
-Ao abrir, o programa confere se saiu versão nova e avisa em uma faixa no topo da janela.
+Quem instalou pelo repositório de pacotes recebe as versões novas pelas atualizações do sistema.
+Além disso, ao abrir, o programa confere se saiu versão nova e avisa em uma faixa no topo da janela.
 Você escolhe: **Atualizar**, **Agora não** ou **Pular esta versão**.
 
 - Instalado por `.deb` ou `.rpm`: ele baixa o pacote e chama o instalador do sistema, que pede a senha.

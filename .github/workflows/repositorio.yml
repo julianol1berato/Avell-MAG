@@ -1,0 +1,67 @@
+name: Repositório de pacotes
+
+# Monta os repositórios APT e DNF, assinados, com os pacotes de todas as versões publicadas, e
+# os publica no GitHub Pages. Roda depois que a esteira de uma tag termina (é ela que publica a
+# versão) e pode ser disparado à mão.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: repositorio-de-pacotes
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    name: Montar e publicar
+    # depois da esteira, só quando ela rodou numa tag de versão e passou
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       startsWith(github.event.workflow_run.head_branch, 'v'))
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      # o roteiro é o da main, e nada vindo de pull request é executado aqui
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Ferramentas
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev apt-utils rpm createrepo-c gnupg
+      - name: Baixar os pacotes de todas as versões
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir pacotes
+          for versao in $(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[].tagName'); do
+            gh release download "$versao" --repo "$GITHUB_REPOSITORY" --dir pacotes --pattern '*.deb' --pattern '*.rpm' --skip-existing || true
+          done
+          ls -la pacotes
+      - name: Chave de assinatura
+        env:
+          CHAVE_DOS_PACOTES: ${{ secrets.CHAVE_DOS_PACOTES }}
+        run: |
+          [ -n "$CHAVE_DOS_PACOTES" ] || { echo "::error::Falta o segredo CHAVE_DOS_PACOTES"; exit 1; }
+          printf '%s' "$CHAVE_DOS_PACOTES" | gpg --batch --import
+          echo "CHAVE=$(gpg --list-secret-keys --with-colons | awk -F: '$1 == "fpr" {print $10; exit}')" >> "$GITHUB_ENV"
+      - name: Endereço do site
+        id: pages
+        uses: actions/configure-pages@v5
+      - name: Montar os repositórios
+        run: packaging/repositorio.sh pacotes site "$CHAVE" "${{ steps.pages.outputs.base_url }}"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
