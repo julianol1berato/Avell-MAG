@@ -5,6 +5,7 @@ publicado fica em "Próxima versão". Como as versões são decididas: [docs/ver
 
 ## Próxima versão
 
+- Troca automática: em sessões X11, as regras podem valer só com a janela do programa em foco, e o teclado volta ao perfil de antes quando você passa para outra janela.
 - Troca automática: uma regra pode usar um arquivo de configuração no lugar de um perfil, então cada programa pode ter a sua, sem o limite dos quatro perfis do teclado.
 - As teclas F13 a F24 saíram das listas de funções: o MAG82 não as tem, e quase nenhum programa as usa.
 - Calibração: o texto de abertura do diálogo não aparece mais todo selecionado.

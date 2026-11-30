@@ -243,8 +243,12 @@ Em **Dispositivo → Perfil**, ligue **Trocar de perfil conforme o programa aber
 regras: escolha um programa entre os que estão abertos e o perfil que ele usa. Quando o programa
 abre, o teclado vai para o perfil dele; quando fecha, volta ao perfil de antes.
 
-- **O que conta é o programa estar aberto**, não a janela estar em foco. É assim de propósito:
-  funciona igual no X11 e no Wayland, onde não há forma geral de saber qual janela está ativa.
+- **De fábrica, o que conta é o programa estar aberto**, não a janela estar em foco: funciona
+  igual no X11 e no Wayland.
+- **Só com a janela em foco:** numa sessão X11 dá para ligar essa opção, e aí o teclado volta ao
+  perfil de antes quando você passa para outra janela. Precisa do `xprop` (pacote `x11-utils` no
+  Ubuntu e no Debian, `xprop` no Fedora). No Wayland não há forma geral de um programa saber qual
+  janela está ativa, e a opção fica apagada.
 - **Mais de quatro configurações:** o teclado só guarda quatro perfis, mas uma regra pode usar um
   **arquivo de configuração** (dos que o Exportar gera) no lugar de um perfil. Na lista de perfis
   da regra nova, escolha "Um arquivo de configuração…". Quando o programa abre, o teclado vai para
@@ -266,6 +270,7 @@ Pela linha de comando:
 mag82 automatico abertos          # os programas abertos, com o nome a usar
 mag82 automatico regra 2 cs2      # enquanto o cs2 estiver aberto, perfil 2
 mag82 automatico regra blender.mag82 blender   # ou a configuração de um arquivo
+mag82 automatico foco on          # só com a janela do programa em foco (X11)
 mag82 automatico ligar            # liga o recurso e inicia o vigia
 mag82 automatico                  # mostra a situação e a regra em vigor
 ```
@@ -352,7 +357,8 @@ Cada calibração fica registrada em `~/.local/state/mag82/calibracao.log`.
 - Testado só no **MAG82** (USB `1ca6:3920`, firmware 0.0.2.0).
 - O teclado guarda quatro perfis. Para ter mais configurações, a troca automática aceita arquivos
   no lugar de perfis.
-- A troca automática de perfil olha o programa aberto, não a janela em foco.
+- A troca automática de perfil pela janela em foco só funciona em sessões X11; no Wayland ela
+  vale enquanto o programa está aberto.
 - As cores fixas valem em todos os perfis: é assim que o teclado as guarda.
 - Não deixe o configurador web oficial aberto junto com este programa.
 

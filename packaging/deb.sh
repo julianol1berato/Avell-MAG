@@ -43,7 +43,7 @@ Architecture: $ARQ
 Maintainer: Juliano Liberato <juliano@9level.com.br>
 Installed-Size: $TAMANHO
 Depends: $DEPS
-Recommends: pkexec | policykit-1
+Recommends: pkexec | policykit-1, x11-utils
 Section: utils
 Priority: optional
 Homepage: https://github.com/julianol1berato/Avell-MAG

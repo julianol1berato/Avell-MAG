@@ -24,6 +24,7 @@ pub struct PainelAuto {
     pub programa: gtk::DropDown,
     pub perfil: gtk::DropDown,
     nova: adw::ActionRow,
+    pub so_em_foco: adw::SwitchRow,
     /// O perfil em que as regras com arquivo gravam; só aparece quando há alguma.
     reservado: adw::ActionRow,
     pub dos_arquivos: gtk::DropDown,
@@ -63,6 +64,8 @@ impl PainelAuto {
         let nova = adw::ActionRow::builder().title("Nova regra").build();
         nova.add_suffix(&caixa);
         linha.add_row(&nova);
+        let so_em_foco = adw::SwitchRow::builder().title("Só com a janela do programa em foco").build();
+        linha.add_row(&so_em_foco);
         let dos_arquivos = gtk::DropDown::builder().valign(gtk::Align::Center).build();
         let reservado = adw::ActionRow::builder()
             .title("Perfil das regras com arquivo")
@@ -76,6 +79,7 @@ impl PainelAuto {
             programa,
             perfil,
             nova,
+            so_em_foco,
             reservado,
             dos_arquivos,
             atualizar,
@@ -115,6 +119,15 @@ pub fn ligar(ui: &Rc<Ui>) {
     let ui2 = ui.clone();
     p.adicionar.connect_clicked(move |_| ui2.adicionar_regra());
     let ui2 = ui.clone();
+    p.so_em_foco.connect_active_notify(move |chave| {
+        if ui2.carregando.get() {
+            return;
+        }
+        let mut ajustes = Ajustes::ler();
+        ajustes.so_em_foco = chave.is_active();
+        ui2.guardar_regras(&ajustes, if chave.is_active() { "As regras valem só com a janela em foco" } else { "As regras valem enquanto o programa está aberto" });
+    });
+    let ui2 = ui.clone();
     p.dos_arquivos.connect_selected_notify(move |lista| {
         if ui2.carregando.get() {
             return;
@@ -134,7 +147,16 @@ impl Ui {
         let com_arquivo: Vec<&str> = nomes_ref.iter().copied().chain([OPCAO_ARQUIVO]).collect();
         p.perfil.set_model(Some(&gtk::StringList::new(&com_arquivo)));
         p.perfil.set_selected(if (escolhido as usize) <= perfis.len() { escolhido } else { 0 });
+        // no Wayland não há como saber a janela em foco: a chave fica apagada e diz por quê
+        let da_para_saber = automatico::foco_disponivel();
+        p.so_em_foco.set_sensitive(da_para_saber);
+        p.so_em_foco.set_subtitle(if da_para_saber {
+            "Ao passar para outra janela, o teclado volta ao perfil de antes"
+        } else {
+            "Nesta sessão não dá para saber qual janela está em foco: as regras valem enquanto o programa está aberto"
+        });
         self.silencioso(|| {
+            p.so_em_foco.set_active(ajustes.so_em_foco && da_para_saber);
             p.linha.set_enable_expansion(ajustes.ligado);
             p.dos_arquivos.set_model(Some(&gtk::StringList::new(&nomes_ref)));
             p.dos_arquivos.set_selected(u32::from(ajustes.perfil_dos_arquivos).min(perfis.len().saturating_sub(1) as u32));
@@ -150,6 +172,7 @@ impl Ui {
         if p.reservado.parent().is_some() {
             p.linha.remove(&p.reservado);
         }
+        p.linha.remove(&p.so_em_foco);
         p.linha.remove(&p.nova);
         let nome_do_perfil = |indice: u8| {
             perfis.get(indice as usize).cloned().unwrap_or_else(|| format!("Perfil {} (o teclado não tem)", indice + 1))
@@ -179,6 +202,7 @@ impl Ui {
         if ajustes.usa_arquivos() {
             p.linha.add_row(&p.reservado);
         }
+        p.linha.add_row(&p.so_em_foco);
         p.linha.add_row(&p.nova);
     }
 

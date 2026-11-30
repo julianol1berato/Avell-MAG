@@ -952,6 +952,17 @@ async fn exercitar(ui: &Rc<Ui>, prefixo: &str) {
             !ajustes.regras.iter().any(|r| r.programa == "outro-jogo")
         );
         std::fs::remove_file(&arquivo_da_regra).ok();
+        // "só com a janela em foco": a chave só fica disponível onde dá para saber o foco
+        let da_para_saber = mag82::automatico::foco_disponivel();
+        if da_para_saber {
+            a.so_em_foco.set_active(true);
+            pausa(200).await;
+        }
+        println!(
+            "janela em foco: chave disponível como deve={} ajuste acompanha a chave={}",
+            a.so_em_foco.is_sensitive() == da_para_saber,
+            Ajustes::ler().so_em_foco == da_para_saber
+        );
         a.linha.set_enable_expansion(false);
         pausa(300).await;
         println!("troca automática desligada: ajuste={} inicia com a sessão={}", Ajustes::ler().ligado, caminho_do_inicio().exists());

@@ -20,6 +20,8 @@ BuildRequires:  systemd-rpm-macros
 BuildRequires:  desktop-file-utils
 # pkexec: pede a senha de administrador quando o programa instala uma versão nova
 Recommends:     polkit
+# xprop: diz qual janela está em foco, para a troca automática de perfil (só em sessões X11)
+Recommends:     xprop
 
 %global debug_package %{nil}
 
