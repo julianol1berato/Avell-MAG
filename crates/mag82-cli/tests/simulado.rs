@@ -310,3 +310,46 @@ fn cores_fixas_com_a_luz_desligada() {
     assert!(saida.contains("configuração importada e conferida"), "{saida}");
     std::fs::remove_dir_all(&pasta).ok();
 }
+
+#[test]
+fn regra_com_arquivo_de_configuracao() {
+    let pasta = std::env::temp_dir().join(format!("mag82-cli-regra-arquivo-{}", std::process::id()));
+    std::fs::create_dir_all(&pasta).unwrap();
+    let rodar = |args: &[&str]| {
+        let saida = Command::new(env!("CARGO_BIN_EXE_mag82"))
+            .args(args)
+            .env("MAG82_SIMULADO", "1")
+            .env("XDG_CONFIG_HOME", &pasta)
+            .env("XDG_STATE_HOME", &pasta)
+            .env("XDG_RUNTIME_DIR", &pasta)
+            .output()
+            .expect("não foi possível rodar o mag82");
+        (saida.status.success(), format!("{}{}", String::from_utf8_lossy(&saida.stdout), String::from_utf8_lossy(&saida.stderr)))
+    };
+    // uma configuração diferente da de fábrica, guardada em arquivo
+    let arquivo = pasta.join("meu jogo.mag82");
+    let caminho = arquivo.to_str().unwrap();
+    rodar(&["exportar", caminho]);
+    let texto = std::fs::read_to_string(&arquivo).unwrap().replace("[funcoes]", "[funcoes]\n0 1,14 abrir-a-calculadora");
+    std::fs::write(&arquivo, texto).unwrap();
+
+    let eu = std::path::Path::new(env!("CARGO_BIN_EXE_mag82")).file_name().unwrap().to_str().unwrap().to_lowercase();
+    let (certo, texto) = rodar(&["automatico", "regra", caminho, &eu]);
+    assert!(certo && texto.contains("perfil das regras com arquivo: 4"), "{texto}");
+    assert!(texto.contains(&format!("meu jogo.mag82: {eu}  (aberto: é a regra em vigor)")), "{texto}");
+    // arquivo que não existe, ou que não é uma configuração, é recusado na hora de criar a regra
+    assert!(!rodar(&["automatico", "regra", "nao-existe.mag82", &eu]).0);
+    let ruim = pasta.join("ruim.mag82");
+    std::fs::write(&ruim, "qualquer coisa").unwrap();
+    assert!(!rodar(&["automatico", "regra", ruim.to_str().unwrap(), &eu]).0);
+
+    let ajustes = pasta.join("mag82/perfil-automatico");
+    std::fs::write(&ajustes, std::fs::read_to_string(&ajustes).unwrap().replace("ligado nao", "ligado sim")).unwrap();
+    // o programa está aberto: o teclado vai para o perfil reservado e recebe a configuração do arquivo
+    let texto = rodar(&["vigiar", "--uma-vez"]).1;
+    assert!(texto.contains(&format!("{eu} abriu: perfil 4, com a configuração de meu jogo.mag82")), "{texto}");
+    // escolhendo outro perfil para os arquivos, é para ele que o teclado vai
+    assert!(rodar(&["automatico", "perfil-dos-arquivos", "2"]).1.contains("perfil das regras com arquivo: 2"));
+    assert!(rodar(&["vigiar", "--uma-vez"]).1.contains("abriu: perfil 2, com a configuração de"));
+    std::fs::remove_dir_all(&pasta).ok();
+}

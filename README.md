@@ -245,6 +245,12 @@ abre, o teclado vai para o perfil dele; quando fecha, volta ao perfil de antes.
 
 - **O que conta é o programa estar aberto**, não a janela estar em foco. É assim de propósito:
   funciona igual no X11 e no Wayland, onde não há forma geral de saber qual janela está ativa.
+- **Mais de quatro configurações:** o teclado só guarda quatro perfis, mas uma regra pode usar um
+  **arquivo de configuração** (dos que o Exportar gera) no lugar de um perfil. Na lista de perfis
+  da regra nova, escolha "Um arquivo de configuração…". Quando o programa abre, o teclado vai para
+  o perfil reservado aos arquivos (o 4, se você não escolher outro) e recebe a configuração do
+  arquivo; o que houver nesse perfil é substituído. As cores fixas do arquivo não entram, porque
+  valem em todos os perfis.
 - **Com mais de um programa da lista aberto**, vale o que vem primeiro na lista.
 - **Se você trocar de perfil à mão** com o programa aberto, o teclado fica onde você deixou quando
   o programa fechar.
@@ -259,6 +265,7 @@ Pela linha de comando:
 ```sh
 mag82 automatico abertos          # os programas abertos, com o nome a usar
 mag82 automatico regra 2 cs2      # enquanto o cs2 estiver aberto, perfil 2
+mag82 automatico regra blender.mag82 blender   # ou a configuração de um arquivo
 mag82 automatico ligar            # liga o recurso e inicia o vigia
 mag82 automatico                  # mostra a situação e a regra em vigor
 ```
@@ -343,7 +350,8 @@ Cada calibração fica registrada em `~/.local/state/mag82/calibracao.log`.
 ## Limitações
 
 - Testado só no **MAG82** (USB `1ca6:3920`, firmware 0.0.2.0).
-- O teclado guarda quatro perfis; não dá para criar mais.
+- O teclado guarda quatro perfis. Para ter mais configurações, a troca automática aceita arquivos
+  no lugar de perfis.
 - A troca automática de perfil olha o programa aberto, não a janela em foco.
 - As cores fixas valem em todos os perfis: é assim que o teclado as guarda.
 - Não deixe o configurador web oficial aberto junto com este programa.

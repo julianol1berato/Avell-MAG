@@ -5,9 +5,11 @@ publicado fica em "Próxima versão". Como as versões são decididas: [docs/ver
 
 ## Próxima versão
 
+- Troca automática: uma regra pode usar um arquivo de configuração no lugar de um perfil, então cada programa pode ter a sua, sem o limite dos quatro perfis do teclado.
 - As teclas F13 a F24 saíram das listas de funções: o MAG82 não as tem, e quase nenhum programa as usa.
 - Calibração: o texto de abertura do diálogo não aparece mais todo selecionado.
 - Atuação: o botão "Repetir o último ajuste" aplica em outras teclas o valor que você acabou de gravar, sem digitar de novo.
+
 ## 0.2.0 - 2026-11-29
 
 - Cópia da configuração: o perfil inteiro pode ser salvo num arquivo e trazido de volta, com conferência do que muda antes de gravar e opção de desfazer (Dispositivo → Cópia da configuração, ou `mag82 exportar` e `mag82 importar`).
