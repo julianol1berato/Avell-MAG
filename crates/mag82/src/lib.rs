@@ -1895,7 +1895,6 @@ pub fn funcoes() -> Vec<(u16, String)> {
     lista.extend((0..26u16).map(|i| (0x04 + i, char::from(b'a' + i as u8).to_string())));
     lista.extend((0..10u16).map(|i| (0x1E + i, ((i + 1) % 10).to_string())));
     lista.extend((0..12u16).map(|i| (0x3A + i, format!("f{}", i + 1))));
-    lista.extend((0..12u16).map(|i| (0x68 + i, format!("f{}", i + 13))));
     // no teclado numérico o 1 vem primeiro e o 0 por último
     lista.extend((0..10u16).map(|i| (0x59 + i, format!("num{}", (i + 1) % 10))));
     lista
@@ -2396,7 +2395,6 @@ mod testes {
         assert_eq!(nome_tecla(0x1807), "super+d");
         assert_eq!(nome_tecla(0x57), "num+");
         assert_eq!(nome_tecla(0x62), "num0");
-        assert_eq!(nome_tecla(0x68), "f13");
         // todo código do catálogo tem um nome que a linha de comando lê de volta como o mesmo código
         for (codigo, _) in funcoes() {
             assert_eq!(codigo_tecla(&nome_tecla(codigo)), Some(codigo), "{codigo:#06x}");

@@ -113,7 +113,6 @@ pub fn funcao_da_tecla(keycode: u32) -> Option<u16> {
         125 => 0xE3, // Super esquerdo
         126 => 0xE7,
         127 => 0x65, // Menu
-        183..=194 => 0x68 + (evdev - 183) as u16, // F13 a F24
         _ => return None,
     })
 }
@@ -393,7 +392,7 @@ mod testes {
         assert_eq!(funcao_da_tecla(8 + 29), Some(0xE0)); // Ctrl esquerdo
         assert_eq!(funcao_da_tecla(8 + 68), Some(0x43)); // F10
         assert_eq!(funcao_da_tecla(8 + 88), Some(0x45)); // F12
-        assert_eq!(funcao_da_tecla(8 + 183), Some(0x68)); // F13
+        assert_eq!(funcao_da_tecla(8 + 183), None); // F13: fora do catálogo
         assert_eq!(funcao_da_tecla(8 + 113), None); // Mudo: multimídia não é tecla comum
         assert_eq!(funcao_da_tecla(3), None);
         // nenhuma função repetida, e todas existem no catálogo

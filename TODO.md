@@ -21,7 +21,7 @@ de teclados magnéticos mais pedem e o programa ainda não tem.
 - [ ] Funções de mouse e atalhos prontos (Super + D, Super + E, Super + R, Ctrl + Shift + Esc)
       entraram no catálogo a partir do configurador oficial, e o teclado aceita gravá-los numa
       tecla. Falta conferir, apertando, o que cada um envia. O mesmo vale para as teclas que o
-      MAG82 não tem (teclado numérico, F13 a F24, teclas de teclados japoneses e coreanos).
+      MAG82 não tem (teclado numérico, teclas de teclados japoneses e coreanos).
 - [ ] Seleção por arrasto e atalhos (Ctrl+A, Esc, F5) não têm teste automático: o autoteste chama
       as ações direto, sem simular mouse nem teclado.
 
